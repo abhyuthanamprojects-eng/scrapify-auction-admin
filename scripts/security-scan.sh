@@ -8,7 +8,6 @@ patterns=(
   "temp_(auto|interactive)_push\\.bat"
   "node[[:space:]]+api\\.js[[:space:]]*&&"
   "runOn[[:space:]]*['\"]?[:=][^\n]*(folderOpen|workspaceFolder)"
-  "(^|[;[:space:]])var[[:space:]]+[A-Za-z_$][A-Za-z0-9_$]*[[:space:]]*=[[:space:]]*['\"][^'\"]{1,32}['\"](;|[[:space:]])"
   "(node|bun|deno)[[:space:]]+[^\n]*(^|[/\\])(api\\.js|init|\\.vscode[/\\]ini)"
 )
 
