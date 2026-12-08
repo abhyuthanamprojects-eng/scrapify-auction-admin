@@ -159,6 +159,18 @@ class ScrapifyAdminApiClient {
     return res.blob();
   }
 
+  async listOrderPaymentProofs(page: number) {
+    return this.request<{ data: { id: number; order_code: string; amount_inr: number; transaction_id: string }[]; last_page: number }>(`/admin/order-payments?page=${page}`);
+  }
+
+  async downloadOrderPaymentProof(id: number) {
+    return this.requestBlob(`/admin/order-payments/${id}/proof`, "Payment proof could not be downloaded.");
+  }
+
+  async reviewOrderPayment(id: number, review: { decision: "approve"; received_amount: string } | { decision: "reject"; reason: string }) {
+    return this.request(`/admin/order-payments/${id}/review`, { method: "POST", body: JSON.stringify(review) });
+  }
+
   private handleUnauthorized() {
     this.setToken(null);
     if (typeof window !== "undefined") {

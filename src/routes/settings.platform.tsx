@@ -33,6 +33,7 @@ function PlatformSettingsPage() {
   const [emdType, setEmdType] = useState("PERCENTAGE");
   const [emdFixedAmount, setEmdFixedAmount] = useState("0");
   const [bankDetails, setBankDetails] = useState({ bank_name: "", account_name: "", account_number: "", ifsc: "", branch: "", address: "" });
+  const [auctionPayment, setAuctionPayment] = useState<Record<string, string>>({});
   const [loadingConfig, setLoadingConfig] = useState(true);
   const [savingConfig, setSavingConfig] = useState(false);
 
@@ -41,6 +42,7 @@ function PlatformSettingsPage() {
       .getPlatformConfig()
       .then((response) => {
         const config = response?.data ?? response;
+        setAuctionPayment(config?.auction_payment_details ?? {});
         if (config?.vendor_registration_fee !== undefined) setVendorRegistrationFee(String(config.vendor_registration_fee));
         if (config?.web_registration_fee_required !== undefined) setWebRegistrationFeeRequired(Boolean(config.web_registration_fee_required));
         if (config?.mobile_registration_fee_required !== undefined) setMobileRegistrationFeeRequired(Boolean(config.mobile_registration_fee_required));
@@ -101,6 +103,7 @@ function PlatformSettingsPage() {
         registration_bank_ifsc: bankDetails.ifsc,
         registration_bank_branch: bankDetails.branch,
         registration_bank_address: bankDetails.address,
+        ...Object.fromEntries(Object.entries(auctionPayment).map(([key, value]) => [`auction_payment_${key}`, value.trim()])),
       });
       setSaved(true);
       toast.success("Platform settings saved and synchronized with Laravel backend.");
@@ -137,6 +140,18 @@ function PlatformSettingsPage() {
           <div><Label className="text-sm font-semibold">Manual registration bank transfer</Label><p className="text-xs text-muted-foreground">These details are shown to buyers and sellers when they submit their registration fee proof.</p></div>
           <div className="grid gap-3 md:grid-cols-2">
             {([['bank_name','Bank name'],['account_name','Account name'],['account_number','Account number'],['ifsc','IFSC'],['branch','Branch'],['address','Bank address']] as const).map(([key,label]) => <div className="space-y-1.5" key={key}><Label className="text-xs font-medium">{label}</Label><Input value={bankDetails[key]} onChange={(e) => setBankDetails((prev) => ({ ...prev, [key]: e.target.value }))} disabled={loadingConfig} /></div>)}
+          </div>
+        </div>
+        <div className="space-y-3 border-t pt-4">
+          <h3 className="text-sm font-semibold">Auction order payment instructions</h3>
+          <p className="text-xs text-muted-foreground">Enter the verified receiving account and UPI details. The QR must point to the same verified recipient.</p>
+          <div className="grid gap-3 md:grid-cols-2">
+            {Object.entries({ bank_name: "Bank name", account_name: "Account holder", account_number: "Account number", ifsc: "IFSC", upi_id: "UPI / QR ID", qr_url: "QR image HTTPS URL" }).map(([key, label]) => (
+              <label className="space-y-1.5 text-xs" key={key}>
+                {label}
+                <Input value={auctionPayment[key] ?? ""} disabled={loadingConfig} onChange={(event) => setAuctionPayment({ ...auctionPayment, [key]: event.target.value })} />
+              </label>
+            ))}
           </div>
         </div>
         <div className="grid gap-3 border-t pt-4 md:grid-cols-2">

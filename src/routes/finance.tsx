@@ -7,6 +7,7 @@ import { ChipTabs, DataTable, StatCard, StatusPill, type Column } from "@/compon
 import { fmtDay, fmtMoney } from "@/lib/ops/data";
 import { adminApi } from "@/lib/api-client";
 import { useRole } from "@/hooks/use-role";
+import { OrderPaymentReview } from "@/components/admin/order-payment-review";
 import { roleCan } from "@/lib/ops/roles";
 
 // The API reports EMD status in lowercase ("locked", "released", "forfeited").
@@ -268,7 +269,7 @@ function FinanceConsole() {
           {!canRefund && <span className="text-xs text-accent">Finance actions are disabled for the {role} role</span>}
         </div>
         {tab === "Securities / EMD" && <DataTable rows={securities} columns={securityColumns} exportName="securities" pageSize={14} />}
-        {tab === "Payments" && <DataTable rows={payments} columns={paymentColumns} exportName="payments" pageSize={14} />}
+        {tab === "Payments" && <><OrderPaymentReview /><DataTable rows={payments} columns={paymentColumns} exportName="payments" pageSize={14} /></>}
         {tab === "Refunds" && <DataTable rows={refunds} columns={refundColumns} exportName="refunds" pageSize={14} />}
         {tab === "Settlements" && <DataTable rows={settlements} columns={settlementColumns} exportName="settlements" pageSize={14} />}
         {tab === "Invoices" && <DataTable rows={invoices} columns={invoiceColumns} exportName="invoices" pageSize={14} />}
