@@ -229,6 +229,7 @@ function NewAuction() {
         location: form.location.trim() || undefined,
         direction: form.direction,
         category: form.category.trim(),
+        category_id: categories.find((category) => category.name === form.category)?.id,
         subcategory_id: form.subcategoryId ? Number(form.subcategoryId) : undefined,
         material_type: form.category.trim(),
         quantity: String(quantity),
@@ -260,11 +261,14 @@ function NewAuction() {
         throw new Error("The API did not return the created auction code.");
       }
       await adminApi.updateAuctionConfiguration(createdCode, {
-          initial_slot_minutes: initialSlotMinutes,
-          continuation_slot_minutes: continuationSlotMinutes,
-          maximum_auction_duration_minutes: maximumDurationMinutes,
-          bid_cutoff_ms: 500,
-          continuation_mode: "MANUAL_ADMIN",
+        emd_required: emdAmount !== undefined && emdAmount > 0,
+        emd_type: "FIXED",
+        emd_fixed_amount: emdAmount ?? 0,
+        initial_slot_minutes: initialSlotMinutes,
+        continuation_slot_minutes: continuationSlotMinutes,
+        maximum_auction_duration_minutes: maximumDurationMinutes,
+        bid_cutoff_ms: 500,
+        continuation_mode: "MANUAL_ADMIN",
       });
       if (photoFiles.length > 0) {
         await Promise.all(photoFiles.map((file) => adminApi.uploadAuctionPhoto(createdCode, file)));

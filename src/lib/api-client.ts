@@ -546,6 +546,38 @@ class ScrapifyAdminApiClient {
     });
   }
 
+  async changeDisputeStatus(
+    code: string,
+    action: "acknowledge" | "approve" | "reject" | "close" | "reopen" | "override" | "revoke",
+    data: { reason: string; status?: string },
+  ) {
+    return this.request<ApiResponse<any>>(`/disputes/${encodeURIComponent(code)}/${action}`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateDispute(code: string, data: Record<string, unknown>) {
+    return this.request<ApiResponse<any>>(`/disputes/${encodeURIComponent(code)}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async decideDisputeFinancialAction(
+    code: string,
+    decision: "approved" | "rejected",
+    reason: string,
+  ) {
+    return this.request<ApiResponse<any>>(
+      `/disputes/${encodeURIComponent(code)}/financial-action/decision`,
+      {
+        method: "POST",
+        body: JSON.stringify({ decision, reason }),
+      },
+    );
+  }
+
   /* ---------------- Risk & Fraud Detection ---------------- */
   async getRiskFlags(params: Record<string, any> = {}) {
     const query = new URLSearchParams(params).toString();

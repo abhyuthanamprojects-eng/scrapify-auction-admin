@@ -51,9 +51,10 @@ function clearStoredSession() {
 
 const API_ROLE_TO_STAFF_ROLE: Record<string, AdminRole> = {
   super_admin: "Super Admin",
-  admin: "Operations",
+  admin: "Admin",
   operations: "Operations",
   procurement_manager: "Auction Manager",
+  warranty_manager: "Warranty Manager",
   compliance: "Compliance",
   finance_manager: "Finance",
   technical_evaluator: "Operations",

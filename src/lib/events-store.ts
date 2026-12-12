@@ -75,7 +75,7 @@ function normalizeStatus(status: unknown): string {
     approved: "Approved",
     published: "Scheduled",
     scheduled: "Scheduled",
-    live: "Live",
+    live: "Live", expired: "Expired", needs_action: "Needs Action",
     closed: "Closed",
     cancelled: "Cancelled",
     draft: "Draft",

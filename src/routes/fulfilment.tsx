@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { ChipTabs, DataTable, DetailDrawer, Field, FieldGrid, Section, StatCard, StatusPill, Timeline, type Column } from "@/components/ops/ops-ui";
 import { adminApi } from "@/lib/api-client";
+import { useRole } from "@/hooks/use-role";
+import { roleCan } from "@/lib/ops/roles";
 
 export const Route = createFileRoute("/fulfilment")({
   head: () => ({
@@ -61,8 +63,12 @@ type Dispute = {
   stage: string;
   owner: string;
   severity: string;
+  financialAction: string;
+  financialStatus: string;
   timeline: DisputeTimeline[];
 };
+
+type ClaimAction = "acknowledge" | "approve" | "reject" | "close" | "reopen" | "override" | "revoke" | "financialApprove" | "financialReject";
 
 const TABS = ["Orders", "Exceptions", "Disputes"] as const;
 type Tab = (typeof TABS)[number];
@@ -90,15 +96,17 @@ function mapDispute(raw: any): Dispute {
   return {
     id: raw.id ?? raw.code ?? "",
     eventId: raw.auction_id ?? raw.event_id ?? raw.eventId ?? "",
-    customerName: raw.customer_name ?? raw.customerName ?? "",
-    vendorName: raw.vendor_name ?? raw.vendorName ?? "",
+    customerName: raw.customer_name ?? raw.customerName ?? raw.raised_by?.name ?? "",
+    vendorName: raw.vendor_name ?? raw.vendorName ?? raw.vendor?.company_name ?? "",
     category: raw.category ?? raw.type ?? "",
-    amount: Number(raw.amount ?? raw.disputed_amount ?? 0),
+    amount: Number(raw.amount ?? raw.disputed_amount ?? raw.claim_amount ?? 0),
     issue: raw.issue ?? raw.description ?? raw.summary ?? "",
     raisedAt: raw.raised_at ?? raw.raisedAt ?? raw.created_at ?? "",
     stage: raw.stage ?? raw.status ?? "New",
-    owner: raw.owner ?? raw.assigned_to ?? "",
+    owner: raw.owner ?? raw.assigned_to ?? raw.investigator?.name ?? raw.investigator?.email ?? "",
     severity: raw.severity ?? raw.priority ?? "Medium",
+    financialAction: raw.financial_action ?? "",
+    financialStatus: raw.financial_status ?? "not_requested",
     timeline: Array.isArray(raw.timeline)
       ? raw.timeline.map((t: any) => ({ at: t.at ?? t.created_at ?? "", who: t.who ?? t.actor ?? "", note: t.note ?? t.message ?? "" }))
       : [],
@@ -106,6 +114,7 @@ function mapDispute(raw: any): Dispute {
 }
 
 function Fulfilment() {
+  const [role] = useRole();
   const [tab, setTab] = useState<Tab>("Orders");
   const [order, setOrder] = useState<Order | null>(null);
   const [dispute, setDispute] = useState<Dispute | null>(null);
@@ -114,6 +123,16 @@ function Fulfilment() {
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [claimAction, setClaimAction] = useState<ClaimAction | null>(null);
+  const [claimReason, setClaimReason] = useState("");
+  const [claimTargetStatus, setClaimTargetStatus] = useState("under_review");
+  const [claimSaving, setClaimSaving] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
+
+  const canClaims = roleCan(role, "act.claims");
+  const canClaimDecision = roleCan(role, "act.claimsDecision");
+  const canClaimOverride = roleCan(role, "act.claimsOverride");
+  const canClaimFinancial = roleCan(role, "act.claimsFinancial");
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -137,6 +156,50 @@ function Fulfilment() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  const openClaimAction = (action: ClaimAction) => {
+    setClaimAction(action);
+    setClaimReason("");
+    setClaimError(null);
+    if (action === "override") setClaimTargetStatus(dispute?.stage?.toLowerCase() === "closed" ? "reopened" : "under_review");
+  };
+
+  const handleClaimAction = async () => {
+    if (!dispute || !claimAction || !claimReason.trim()) {
+      setClaimError("A reason is required for every claim action.");
+      return;
+    }
+
+    setClaimSaving(true);
+    setClaimError(null);
+    try {
+      const response = claimAction === "financialApprove" || claimAction === "financialReject"
+        ? await adminApi.decideDisputeFinancialAction(
+            dispute.id,
+            claimAction === "financialApprove" ? "approved" : "rejected",
+            claimReason.trim(),
+          )
+        : await adminApi.changeDisputeStatus(dispute.id, claimAction, {
+            reason: claimReason.trim(),
+            ...(claimAction === "override" ? { status: claimTargetStatus } : {}),
+          });
+      const raw = response?.data?.data ?? response?.data;
+      if (raw) {
+        const updated = mapDispute(raw);
+        setDispute(updated);
+        setDisputes((current) => current.map((item) => item.id === updated.id ? updated : item));
+      } else {
+        await fetchData();
+      }
+      setClaimAction(null);
+      setClaimReason("");
+      toast.success("Claim action recorded and audited");
+    } catch (err: any) {
+      setClaimError(err?.message ?? "Claim action failed");
+    } finally {
+      setClaimSaving(false);
+    }
+  };
 
   const orderColumns: Column<Order>[] = [
     { key: "id", header: "Order", render: (o) => <span className="font-medium">{o.id}</span>, sortValue: (o) => o.id },
@@ -213,8 +276,8 @@ function Fulfilment() {
         <StatCard label="In progress" value={orders.filter((o) => o.status === "In Progress").length} />
         <StatCard label="Overdue" value={orders.filter((o) => o.status === "Overdue").length} tone="danger" />
         <StatCard label="Exceptions" value={orders.filter((o) => o.status === "Exception").length} tone="warn" />
-        <StatCard label="Open disputes" value={disputes.filter((d) => d.stage !== "Closed").length} tone="warn" />
-        <StatCard label="Disputed value" value={fmtMoney(disputes.filter((d) => d.stage !== "Closed").reduce((a, d) => a + d.amount, 0))} />
+        <StatCard label="Open disputes" value={disputes.filter((d) => !["closed", "revoked"].includes(d.stage.toLowerCase())).length} tone="warn" />
+        <StatCard label="Disputed value" value={fmtMoney(disputes.filter((d) => !["closed", "revoked"].includes(d.stage.toLowerCase())).reduce((a, d) => a + d.amount, 0))} />
       </div>
 
       <div className="card-premium p-4 sm:p-5">
@@ -273,11 +336,28 @@ function Fulfilment() {
         title={dispute ? `${dispute.id} · ${dispute.category}` : ""}
         subtitle={dispute ? `${dispute.customerName} vs ${dispute.vendorName}` : undefined}
         footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => toast.success("Evidence request sent to both parties")}>
-              Request evidence
-            </Button>
-            <Button onClick={() => toast.success("Decision recorded and both parties notified")}>Record decision</Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {dispute && canClaims && dispute.stage.toLowerCase() === "new" && (
+              <Button variant="outline" onClick={() => openClaimAction("acknowledge")}>Acknowledge</Button>
+            )}
+            {dispute && canClaimDecision && !["closed", "revoked"].includes(dispute.stage.toLowerCase()) && (
+              <>
+                <Button variant="outline" onClick={() => openClaimAction("approve")}>Approve</Button>
+                <Button variant="outline" onClick={() => openClaimAction("reject")}>Reject</Button>
+              </>
+            )}
+            {dispute && canClaimDecision && ["approved", "rejected", "resolved", "appealed"].includes(dispute.stage.toLowerCase()) && (
+              <Button variant="outline" onClick={() => openClaimAction("close")}>Close</Button>
+            )}
+            {dispute && canClaimDecision && dispute.stage.toLowerCase() === "closed" && (
+              <Button variant="outline" onClick={() => openClaimAction("reopen")}>Reopen</Button>
+            )}
+            {dispute && canClaimOverride && (
+              <>
+                <Button variant="outline" onClick={() => openClaimAction("override")}>Override status</Button>
+                {dispute.stage.toLowerCase() !== "revoked" && <Button variant="destructive" onClick={() => openClaimAction("revoke")}>Revoke</Button>}
+              </>
+            )}
           </div>
         }
       >
@@ -290,6 +370,8 @@ function Fulfilment() {
               <Field label="Owner" value={dispute.owner} />
               <Field label="Event" value={dispute.eventId} />
               <Field label="Raised" value={fmtDate(dispute.raisedAt)} />
+              <Field label="Financial action" value={dispute.financialAction || "None requested"} />
+              <Field label="Financial status" value={<StatusPill value={dispute.financialStatus} />} />
             </FieldGrid>
             <Section title="Issue">
               <p className="text-sm text-muted-foreground">{dispute.issue}</p>
@@ -297,6 +379,41 @@ function Fulfilment() {
             <Section title="Case timeline">
               <Timeline items={dispute.timeline.map((t) => ({ at: fmtDate(t.at), who: t.who, note: t.note }))} />
             </Section>
+            {dispute.financialStatus === "requested" && canClaimFinancial && (
+              <Section title="Separate financial approval">
+                <p className="mb-3 text-sm text-muted-foreground">Financial actions are approved separately from the claim decision.</p>
+                <div className="flex gap-2">
+                  <Button onClick={() => openClaimAction("financialApprove")}>Approve financial action</Button>
+                  <Button variant="outline" onClick={() => openClaimAction("financialReject")}>Reject financial action</Button>
+                </div>
+              </Section>
+            )}
+            {claimAction && (
+              <Section title={`${["financialApprove", "financialReject"].includes(claimAction) ? (claimAction === "financialApprove" ? "Approve financial action" : "Reject financial action") : claimAction.replace(/([A-Z])/g, " $1")} — reason required`}>
+                <div className="space-y-3">
+                  {claimAction === "override" && (
+                    <label className="block text-sm">
+                      <span className="mb-1 block text-muted-foreground">Target status</span>
+                      <select className="w-full rounded-md border bg-background px-3 py-2" value={claimTargetStatus} onChange={(event) => setClaimTargetStatus(event.target.value)}>
+                        {["new", "acknowledged", "assigned", "under_review", "decision_pending", "approved", "rejected", "reopened", "resolved", "appealed", "closed"].map((status) => <option key={status}>{status}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <label className="block text-sm">
+                    <span className="mb-1 block text-muted-foreground">Reason</span>
+                    <textarea className="min-h-24 w-full rounded-md border bg-background px-3 py-2" value={claimReason} onChange={(event) => setClaimReason(event.target.value)} placeholder="Explain why this action is necessary" />
+                  </label>
+                  {claimError && <p className="text-sm text-destructive">{claimError}</p>}
+                  <div className="flex justify-end gap-2">
+                    <Button variant="outline" onClick={() => setClaimAction(null)} disabled={claimSaving}>Cancel</Button>
+                    <Button onClick={handleClaimAction} disabled={claimSaving || !claimReason.trim()}>{claimSaving ? "Saving…" : "Confirm audited action"}</Button>
+                  </div>
+                </div>
+              </Section>
+            )}
+            {dispute && ["closed", "revoked"].includes(dispute.stage.toLowerCase()) && (
+              <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-muted-foreground">This claim cannot be silently edited. Reopen it through the audited action before making changes.</p>
+            )}
           </div>
         )}
       </DetailDrawer>

@@ -1,7 +1,9 @@
 export const ADMIN_ROLES = [
   "Super Admin",
+  "Admin",
   "Operations",
   "Auction Manager",
+  "Warranty Manager",
   "Compliance",
   "Finance",
   "Support",
@@ -28,7 +30,11 @@ export type Permission =
   | "act.forfeit"
   | "act.security"
   | "act.config"
-  | "act.export";
+  | "act.export"
+  | "act.claims"
+  | "act.claimsDecision"
+  | "act.claimsOverride"
+  | "act.claimsFinancial";
 
 const ALL: Permission[] = [
   "view.operations",
@@ -52,11 +58,30 @@ const ALL: Permission[] = [
 const VIEW_ALL: Permission[] = ALL.filter((p) => p.startsWith("view."));
 
 export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
-  "Super Admin": ALL,
+  "Super Admin": [
+    ...ALL,
+    "act.claims",
+    "act.claimsDecision",
+    "act.claimsOverride",
+    "act.claimsFinancial",
+  ],
+  Admin: [
+    ...VIEW_ALL,
+    "act.auctionControl",
+    "act.approve",
+    "act.refund",
+    "act.forfeit",
+    "act.claims",
+    "act.claimsDecision",
+    "act.claimsOverride",
+    "act.claimsFinancial",
+    "act.export",
+  ],
   Operations: [
     ...VIEW_ALL.filter((p) => p !== "view.config"),
     "act.auctionControl",
     "act.approve",
+    "act.claims",
     "act.export",
   ],
   "Auction Manager": [
@@ -67,6 +92,17 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "view.system",
     "act.auctionControl",
     "act.approve",
+    "act.claims",
+    "act.export",
+  ],
+  "Warranty Manager": [
+    "view.operations",
+    "view.fulfilment",
+    "view.customers",
+    "view.vendors",
+    "view.system",
+    "act.claims",
+    "act.claimsDecision",
     "act.export",
   ],
   Compliance: [
@@ -87,6 +123,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "view.system",
     "act.refund",
     "act.forfeit",
+    "act.claimsFinancial",
     "act.export",
   ],
   Support: ["view.operations", "view.fulfilment", "view.customers", "view.vendors", "view.system"],

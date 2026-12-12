@@ -63,7 +63,7 @@ export function mapAuction(raw: any): Auction {
   const statusMap: Record<string, string> = {
     pending_approval: "Pending Approval", submitted: "Pending Approval", under_review: "Pending Approval",
     sent_back: "Sent Back", rejected: "Rejected", approved: "Approved", published: "Published",
-    live: "Live", closed: "Closed", cancelled: "Cancelled", canceled: "Cancelled",
+    live: "Live", closed: "Closed", expired: "Expired", needs_action: "Needs Action", cancelled: "Cancelled", canceled: "Cancelled",
   };
   const status = statusMap[statusRaw.toLowerCase()] ?? statusRaw;
   const organization = row.company ?? row.organization ?? row.vendor ?? row.seller ?? {};
