@@ -76,12 +76,12 @@ type Tab = (typeof TABS)[number];
 /* ---------- map API responses ---------- */
 function mapOrder(raw: any): Order {
   return {
-    id: raw.id ?? raw.code ?? "",
+    id: String(raw.code ?? raw.id ?? ""),
     eventId: raw.auction_id ?? raw.event_id ?? raw.eventId ?? "",
     customerName: raw.customer_name ?? raw.customerName ?? raw.auction_title ?? "",
     vendorName: raw.vendor_name ?? raw.vendorName ?? "",
     category: raw.category ?? "",
-    value: Number(raw.value ?? raw.amount ?? 0),
+    value: Number(raw.total_amount_inr ?? raw.winning_amount_inr ?? raw.value ?? raw.amount ?? 0),
     mode: raw.mode ?? raw.fulfilment_mode ?? "Pickup",
     scheduled: raw.scheduled ?? raw.scheduled_at ?? raw.created_at ?? "",
     status: raw.status ?? "Scheduled",
@@ -94,7 +94,7 @@ function mapOrder(raw: any): Order {
 
 function mapDispute(raw: any): Dispute {
   return {
-    id: raw.id ?? raw.code ?? "",
+    id: String(raw.code ?? raw.id ?? ""),
     eventId: raw.auction_id ?? raw.event_id ?? raw.eventId ?? "",
     customerName: raw.customer_name ?? raw.customerName ?? raw.raised_by?.name ?? "",
     vendorName: raw.vendor_name ?? raw.vendorName ?? raw.vendor?.company_name ?? "",

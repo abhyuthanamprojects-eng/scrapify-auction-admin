@@ -93,7 +93,7 @@ export function generateAllBidderReport(auction: Auction) {
   header(doc, auction, "All Bidder Report");
 
   const seen = new Map<string, any>();
-  auction.bids.forEach((b) => { if (!seen.has(b.vendorId)) seen.set(b.vendorId, b); });
+  auction.bids.forEach((b: any) => { if (!seen.has(b.vendorId)) seen.set(b.vendorId, b); });
 
   const body = [...seen.entries()].map(([, bid], i) => [
     String(i + 1),

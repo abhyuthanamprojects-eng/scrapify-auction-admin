@@ -558,7 +558,7 @@ function EventWorkspace() {
               <Field label="Anti-snipe" value={`${event.antiSnipe} min`} />
             </FieldGrid>
           </Section>
-          <Section title="Auction images" icon={<ImageIcon className="size-4" />}>
+          <Section title="Auction images">
             {event.photos.length === 0 ? (
               <p className="text-sm text-muted-foreground">No photos uploaded.</p>
             ) : (
@@ -581,7 +581,7 @@ function EventWorkspace() {
                 Connection health: {event.connectionHealth}
               </p>
               {event.alerts.length ? (
-                event.alerts.map((a) => (
+                event.alerts.map((a: any) => (
                   <div
                     key={a}
                     className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
@@ -623,7 +623,7 @@ function EventWorkspace() {
             <Field label="Reserve" value={fmtMoney(event.reserve)} />
             <Field label="Security" value={`${event.emdPercent}%`} />
             <Field label="Visibility" value="Rank only (identities masked to bidders)" />
-            <Field label="Approval chain" value={event.approvals.map((a) => a.tier).join(" → ")} />
+            <Field label="Approval chain" value={event.approvals.map((a: any) => a.tier).join(" → ")} />
             <Field
               label="Inspection"
               value={event.inspection?.required ? event.inspection.window : "Not required"}
@@ -674,7 +674,7 @@ function EventWorkspace() {
           description="Invitation, acceptance, qualification, documents and security status"
         >
           <DataTable
-            rows={event.participants.map((p) => ({ ...p, id: p.vendorId }))}
+            rows={event.participants.map((p: any) => ({ ...p, id: p.vendorId }))}
             columns={participantColumns}
             exportName={`${event.id}-participants`}
           />
@@ -717,7 +717,7 @@ function EventWorkspace() {
             <p className="text-sm text-muted-foreground">No clarifications raised.</p>
           ) : (
             <ul className="space-y-3">
-              {event.clarifications.map((c) => (
+              {event.clarifications.map((c: any) => (
                 <li key={c.id} className="rounded-lg border border-border p-3">
                   <p className="text-sm font-medium">{c.question}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -736,7 +736,7 @@ function EventWorkspace() {
       {tab === "Bids" && (
         <Section title="Bid history" description="Server-timed, immutable bid ledger">
           <DataTable
-            rows={event.bids.map((b) => ({ ...b, id: String(b.seq) }))}
+            rows={event.bids.map((b: any) => ({ ...b, id: String(b.seq) }))}
             columns={bidColumns}
             exportName={`${event.id}-bids`}
             pageSize={15}
@@ -778,7 +778,7 @@ function EventWorkspace() {
       {tab === "Approvals" && (
         <Section title="Approval chain" description="Tiered approvals with SLA tracking">
           <ul className="space-y-3">
-            {event.approvals.map((a) => (
+            {event.approvals.map((a: any) => (
               <li
                 key={a.tier}
                 className="flex items-center justify-between rounded-lg border border-border p-3"
@@ -958,16 +958,16 @@ function EventWorkspace() {
             <Field
               label="High-risk bidders"
               value={
-                event.participants.filter((p) => p.risk === "High" || p.risk === "Critical").length
+                event.participants.filter((p: any) => p.risk === "High" || p.risk === "Critical").length
               }
             />
             <Field
               label="Unverified documents"
-              value={event.participants.filter((p) => !p.documentsOk).length}
+              value={event.participants.filter((p: any) => !p.documentsOk).length}
             />
             <Field
               label="Unpaid securities"
-              value={event.participants.filter((p) => !p.securityPaid).length}
+              value={event.participants.filter((p: any) => !p.securityPaid).length}
             />
             <Field label="Connection health" value={event.connectionHealth} />
             <Field label="Alerts" value={event.alerts.length} />

@@ -125,10 +125,10 @@ function CustomerRecord() {
           <DataTable
             rows={customer.facilities}
             columns={[
-              { key: "n", header: "Facility", render: (f) => f.name, sortValue: (f) => f.name },
-              { key: "t", header: "Type", render: (f) => f.type },
-              { key: "c", header: "City", render: (f) => f.city, sortValue: (f) => f.city },
-              { key: "o", header: "Contact", render: (f) => f.contact },
+              { key: "n", header: "Facility", render: (f: any) => f.name, sortValue: (f: any) => f.name },
+              { key: "t", header: "Type", render: (f: any) => f.type },
+              { key: "c", header: "City", render: (f: any) => f.city, sortValue: (f: any) => f.city },
+              { key: "o", header: "Contact", render: (f: any) => f.contact },
             ]}
             searchable={false}
             exportName={`${customer.id}-facilities`}
@@ -145,12 +145,12 @@ function CustomerRecord() {
       {tab === "Approval Matrix" && (
         <Section title="Approval matrix" description="Value thresholds and approver tiers applied to this customer's events">
           <DataTable
-            rows={customer.approvalMatrix.map((a) => ({ ...a, id: a.tier }))}
+            rows={customer.approvalMatrix.map((a: any) => ({ ...a, id: a.tier }))}
             columns={[
-              { key: "t", header: "Tier", render: (a) => a.tier },
-              { key: "th", header: "Threshold", align: "right", render: (a) => fmtMoney(a.threshold) },
-              { key: "ap", header: "Approver", render: (a) => a.approver },
-              { key: "sla", header: "SLA", render: (a) => `${a.sla}h` },
+              { key: "t", header: "Tier", render: (a: any) => a.tier },
+              { key: "th", header: "Threshold", align: "right", render: (a: any) => fmtMoney(a.threshold) },
+              { key: "ap", header: "Approver", render: (a: any) => a.approver },
+              { key: "sla", header: "SLA", render: (a: any) => `${a.sla}h` },
             ]}
             searchable={false}
           />
