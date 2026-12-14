@@ -536,13 +536,17 @@ function EventWorkspace() {
               <Field
                 label="Customer"
                 value={
-                  <Link
-                    to="/customers/$id"
-                    params={{ id: event.customerId }}
-                    className="text-primary hover:underline"
-                  >
-                    {event.customerName}
-                  </Link>
+                  event.customerId ? (
+                    <Link
+                      to="/vendors/$id"
+                      params={{ id: String(event.customerId) }}
+                      className="text-primary hover:underline"
+                    >
+                      {event.customerName}
+                    </Link>
+                  ) : (
+                    event.customerName
+                  )
                 }
               />
               <Field label="Owner" value={event.owner} />
@@ -1265,7 +1269,7 @@ function mapApiAuction(auction: any, fallbackId: string): any {
     name: auction.title ?? auction.name ?? fallbackId,
     kind: auction.kind ?? "Auction",
     template: auction.template ?? "Standard",
-    customerId: customer.id ?? auction.customer_id ?? "",
+    customerId: customer.code ?? customer.id ?? auction.customer_id ?? "",
     customerName: customer.company_name ?? customer.name ?? auction.customer_name ?? "Customer",
     category: auction.category ?? "—",
     direction:

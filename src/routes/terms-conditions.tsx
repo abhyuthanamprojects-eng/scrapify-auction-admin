@@ -60,7 +60,7 @@ function flattenCategories(nested: any[]): CategoryOption[] {
     if (parent.parent_id) continue;
     out.push({ id: parent.id, label: parent.name, isChild: false });
     for (const child of parent.children ?? []) {
-      out.push({ id: child.id, label: `    ${child.name}`, isChild: true });
+      out.push({ id: child.id, label: `    ${child.name}`, isChild: true });
     }
   }
   return out;
