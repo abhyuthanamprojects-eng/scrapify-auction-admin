@@ -3,6 +3,7 @@
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
   (typeof window !== "undefined" && (window as any).ENV_API_URL) ||
   "https://api.scrapifyauctions.com/api/v1";
 
@@ -740,11 +741,6 @@ class ScrapifyAdminApiClient {
   }
 
   /* ---------------- Orders & Fulfilment ---------------- */
-  async getOrders(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
-    return this.request<any>(`/orders${query ? `?${query}` : ""}`);
-  }
-
   async getOrder(code: string) {
     return this.request<any>(`/orders/${code}`);
   }
@@ -754,15 +750,6 @@ class ScrapifyAdminApiClient {
   }
 
   /* ---------------- Wallet & EMD ---------------- */
-  async getWalletBalance() {
-    return this.request<any>("/wallet");
-  }
-
-  async getWalletTransactions(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
-    return this.request<any>(`/wallet/transactions${query ? `?${query}` : ""}`);
-  }
-
   async getEmdList(params: Record<string, any> = {}) {
     const query = new URLSearchParams(params).toString();
     return this.request<any>(`/admin/emd${query ? `?${query}` : ""}`);
@@ -1031,11 +1018,6 @@ class ScrapifyAdminApiClient {
       method: "POST",
       body: JSON.stringify(data),
     });
-  }
-
-  /* ---------------- Terms Acceptance ---------------- */
-  async acceptAuctionTerms(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/terms/accept`, { method: "POST" });
   }
 
   /* ---------------- Tokens ---------------- */
