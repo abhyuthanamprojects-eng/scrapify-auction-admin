@@ -598,16 +598,19 @@ function EventWorkspace() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={3}
-                placeholder="Add an internal note…"
+                disabled
+                placeholder="Internal audit notes require API persistence (not yet enabled)…"
               />
               <Button
                 size="sm"
+                variant="outline"
+                disabled
                 onClick={() => {
-                  toast.success("Internal note added");
+                  toast.info("Internal notes persistence is not available from the API yet.");
                   setNote("");
                 }}
               >
-                Add note
+                Notes API unavailable
               </Button>
             </div>
           </Section>

@@ -460,24 +460,10 @@ class ScrapifyAdminApiClient {
   }
 
   async downloadAuctionDocument(code: string, id: number): Promise<Blob> {
-    const url = `${API_BASE_URL}/auctions/${encodeURIComponent(code)}/documents/${id}/download`;
-    const res = await fetch(url, {
-      headers: {
-        Accept: "application/octet-stream",
-        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
-      },
-    });
-    if (!res.ok) {
-      let message = "Document could not be downloaded";
-      try {
-        const json = await res.json();
-        message = json.message || message;
-      } catch {
-        // Keep the safe generic message for non-JSON server errors.
-      }
-      throw new Error(message);
-    }
-    return res.blob();
+    return this.requestBlob(
+      `/auctions/${encodeURIComponent(code)}/documents/${id}/download`,
+      "Document could not be downloaded",
+    );
   }
 
   async approveAuction(code: string, data: { documents_verified: boolean; remarks?: string } = { documents_verified: true }) {
