@@ -20,27 +20,70 @@ export const Route = createFileRoute("/audit-log")({
   component: AuditLog,
 });
 
+function normalizeAuditRole(value: unknown): string {
+  const s = String(value ?? "").trim().toLowerCase();
+  if (s === "super_admin" || s === "super admin") return "super admin";
+  if (s === "admin") return "admin";
+  if (s === "operations" || s === "operations manager") return "operations";
+  if (s === "compliance" || s === "compliance officer") return "compliance";
+  if (s === "auditor") return "auditor";
+  if (s === "system") return "system";
+  return s;
+}
+
 function AuditLog() {
   const [all, setAll] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [q, setQ] = useState("");
-  const [role, setRole] = useState<"Admin" | "Super Admin" | "all">("all");
+  const [role, setRole] = useState<string>("all");
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
-    adminApi.getAuditLogs({ per_page: 100, search: q.trim() || undefined, role: role === "all" ? undefined : role })
-      .then((response) => setAll(response?.data ?? []))
-      .catch((error) => toast.error(error instanceof Error ? error.message : "Could not load audit log."))
-      .finally(() => setLoading(false));
-  }, [q, role]);
+    setError(null);
+    adminApi
+      .getAuditLogs({ per_page: 100, search: q.trim() || undefined, role: role === "all" ? undefined : role })
+      .then((response) => {
+        if (!active) return;
+        const list = Array.isArray(response?.data?.data)
+          ? response.data.data
+          : Array.isArray(response?.data)
+            ? response.data
+            : Array.isArray(response)
+              ? response
+              : [];
+        setAll(list);
+      })
+      .catch((cause) => {
+        if (!active) return;
+        const msg = cause instanceof Error ? cause.message : "Could not load audit log.";
+        setError(msg);
+        setAll([]);
+        toast.error(msg);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [q, role, reloadTick]);
 
   const rows = useMemo(() => {
     let list = all;
-    if (role !== "all") list = list.filter((r) => r.role === role);
+    if (role !== "all") {
+      const target = normalizeAuditRole(role);
+      list = list.filter((r) => normalizeAuditRole(r.role) === target);
+    }
     if (q.trim()) {
       const t = q.toLowerCase();
       list = list.filter(
-        (r) => r.action.toLowerCase().includes(t) || r.user.toLowerCase().includes(t) || r.ip.includes(t),
+        (r) =>
+          String(r.action ?? "").toLowerCase().includes(t) ||
+          String(r.user ?? "").toLowerCase().includes(t) ||
+          String(r.ip ?? "").includes(t),
       );
     }
     return list;
@@ -70,6 +113,15 @@ function AuditLog() {
         }
       />
 
+      {error && (
+        <div className="card-premium mb-4 flex items-center justify-between gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <span>Unable to load audit entries: {error}</span>
+          <Button variant="outline" size="sm" onClick={() => setReloadTick((n) => n + 1)}>
+            Retry
+          </Button>
+        </div>
+      )}
+
       <div className="card-premium p-4 mb-4">
         <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-3">
           <Filter className="h-3.5 w-3.5" /> Filters
@@ -80,12 +132,16 @@ function AuditLog() {
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search action, user or IP…" className="pl-9" />
           </div>
           <div className="md:col-span-3">
-            <Select value={role} onValueChange={(v) => setRole(v as "Admin" | "Super Admin" | "all")}>
+            <Select value={role} onValueChange={setRole}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All roles</SelectItem>
-                <SelectItem value="Admin">Admin</SelectItem>
                 <SelectItem value="Super Admin">Super Admin</SelectItem>
+                <SelectItem value="Admin">Admin</SelectItem>
+                <SelectItem value="Operations Manager">Operations</SelectItem>
+                <SelectItem value="Compliance Officer">Compliance</SelectItem>
+                <SelectItem value="Auditor">Auditor</SelectItem>
+                <SelectItem value="system">System</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -106,7 +162,8 @@ function AuditLog() {
             </thead>
             <tbody>
               {loading && <tr><td colSpan={5} className="px-5 py-16 text-center text-muted-foreground">Loading audit events…</td></tr>}
-              {!loading && rows.length === 0 && <tr><td colSpan={5} className="px-5 py-16 text-center text-muted-foreground">No entries match these filters.</td></tr>}
+              {!loading && error && rows.length === 0 && <tr><td colSpan={5} className="px-5 py-16 text-center text-muted-foreground">Audit log data is unavailable right now. Use Retry above to try again.</td></tr>}
+              {!loading && !error && rows.length === 0 && <tr><td colSpan={5} className="px-5 py-16 text-center text-muted-foreground">No entries match these filters.</td></tr>}
               {rows.map((r) => (
                 <tr key={r.id} className="border-t border-border/60 hover:bg-muted/30">
                   <td className="px-5 py-4 text-xs text-muted-foreground">{new Date(r.at).toLocaleString()}</td>

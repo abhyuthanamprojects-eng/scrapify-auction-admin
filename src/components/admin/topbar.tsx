@@ -95,7 +95,7 @@ export function AdminTopbar({
         <div className="ml-auto flex items-center gap-2 sm:gap-3 min-w-0">
           {/* Static Non-Changeable Verified Role Badge */}
           <div
-            title={`Authenticated Role: ${role} — Enforced by Scrapify RBAC`}
+            title={role ? `Authenticated Role: ${role} — Enforced by Scrapify RBAC` : "Verifying authenticated role…"}
             className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-accent/25 bg-gradient-to-r from-accent/10 to-accent/5 px-2.5 sm:px-3.5 h-9 sm:h-10 text-xs sm:text-sm shrink-0 cursor-default select-none shadow-sm"
           >
             <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse" />
@@ -103,7 +103,7 @@ export function AdminTopbar({
               Role
             </span>
             <span className="font-semibold text-foreground text-xs sm:text-sm truncate max-w-[8rem] sm:max-w-[10rem]">
-              {role ?? "—"}
+              {role ?? "Syncing…"}
             </span>
           </div>
 

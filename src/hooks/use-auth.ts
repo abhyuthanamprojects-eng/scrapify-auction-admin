@@ -85,70 +85,115 @@ function mapApiUserToStaff(apiUser: any): StaffUser {
   };
 }
 
+function getStoredUserSnapshot(): StaffUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StaffUser;
+    return parsed?.role ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+type AuthSnapshot = {
+  user: StaffUser | null;
+  token: string | null;
+  authStatus: AuthStatus;
+};
+
+let sharedAuthSnapshot: AuthSnapshot = {
+  user: null,
+  token: null,
+  authStatus: "checking",
+};
+const authListeners = new Set<(snapshot: AuthSnapshot) => void>();
+let inflightMePromise: Promise<void> | null = null;
+
+function publishAuthSnapshot(next: AuthSnapshot) {
+  sharedAuthSnapshot = next;
+  authListeners.forEach((listener) => listener(next));
+}
+
+function hydrateAuthFromSession(): AuthSnapshot {
+  if (typeof window === "undefined") return sharedAuthSnapshot;
+  const storedToken = getStoredToken();
+  if (!storedToken) {
+    return { user: null, token: null, authStatus: "unauthenticated" };
+  }
+  const storedUser = getStoredUserSnapshot();
+  return {
+    user: storedUser,
+    token: storedToken,
+    authStatus: "authenticated",
+  };
+}
+
 export function useAuth() {
-  const [user, setUser] = useState<StaffUser | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
-  const validatingRef = useRef(false);
+  const [snapshot, setSnapshot] = useState<AuthSnapshot>(() => sharedAuthSnapshot);
+  const startedRef = useRef(false);
 
-  // On mount: validate any stored session against the real API
   useEffect(() => {
-    const storedToken = getStoredToken();
+    authListeners.add(setSnapshot);
+    const initial = hydrateAuthFromSession();
+    setSnapshot(initial);
+    sharedAuthSnapshot = initial;
 
-    if (!storedToken) {
-      setAuthStatus("unauthenticated");
-      return;
+    if (!initial.token) {
+      publishAuthSnapshot({ user: null, token: null, authStatus: "unauthenticated" });
+      return () => {
+        authListeners.delete(setSnapshot);
+      };
     }
 
-    // Token exists in sessionStorage — validate it
-    if (validatingRef.current) return;
-    validatingRef.current = true;
-    adminApi.setToken(storedToken);
+    if (initial.user?.role) {
+      window.sessionStorage.setItem("admin.role.v2", initial.user.role);
+      window.dispatchEvent(new CustomEvent("admin:role"));
+    }
 
-    adminApi.me()
-      .then((res: any) => {
-        const apiUser = res.user ?? res.data?.user ?? res.data ?? res;
-        const validatedUser = mapApiUserToStaff(apiUser);
-        // Never trust a role persisted in sessionStorage. The API response is
-        // the authority for both identity and the staff role.
-        setStoredSession(validatedUser, storedToken);
-        setUser(validatedUser);
-        setToken(storedToken);
-        setAuthStatus("authenticated");
-      })
-      .catch((cause) => {
-        if (cause instanceof ApiUnauthorizedError || cause instanceof ApiForbiddenError) {
-          clearStoredSession();
-          setUser(null);
-          setToken(null);
-          setAuthStatus("unauthenticated");
-          return;
-        }
-        // Preserve the existing session across transient network or 5xx outages so
-        // navigating the admin panel never logs staff out on a temporary failure.
-        try {
-          const cached = typeof window !== "undefined" ? window.sessionStorage.getItem(USER_KEY) : null;
-          if (cached) {
-            const parsed = JSON.parse(cached) as StaffUser;
-            setUser(parsed);
-            setToken(storedToken);
-            setAuthStatus("authenticated");
+    adminApi.setToken(initial.token);
+
+    if (!startedRef.current && !inflightMePromise) {
+      startedRef.current = true;
+      const activeToken = initial.token;
+      inflightMePromise = adminApi
+        .me()
+        .then((res: any) => {
+          const apiUser = res.user ?? res.data?.user ?? res.data ?? res;
+          const validatedUser = mapApiUserToStaff(apiUser);
+          setStoredSession(validatedUser, activeToken);
+          window.dispatchEvent(new CustomEvent("admin:role"));
+          publishAuthSnapshot({
+            user: validatedUser,
+            token: activeToken,
+            authStatus: "authenticated",
+          });
+        })
+        .catch((cause) => {
+          if (cause instanceof ApiUnauthorizedError || cause instanceof ApiForbiddenError) {
+            clearStoredSession();
+            publishAuthSnapshot({ user: null, token: null, authStatus: "unauthenticated" });
             return;
           }
-        } catch {
-          // Ignore malformed cached user data and fall back safely.
-        }
-        setUser(null);
-        setToken(storedToken);
-        setAuthStatus("authenticated");
-      })
-      .finally(() => {
-        validatingRef.current = false;
-      });
+          const cached = getStoredUserSnapshot();
+          publishAuthSnapshot({
+            user: cached,
+            token: activeToken,
+            authStatus: "authenticated",
+          });
+        })
+        .finally(() => {
+          inflightMePromise = null;
+        });
+    }
+
+    return () => {
+      authListeners.delete(setSnapshot);
+    };
   }, []);
 
   const login = useCallback(async (identifier: string, password: string): Promise<StaffUser> => {
-    // Call the REAL backend API
     const res = await adminApi.login(identifier, password);
     const apiToken = res.token;
     const apiUser = res.user ?? res.data;
@@ -159,9 +204,8 @@ export function useAuth() {
 
     const staffUser = mapApiUserToStaff(apiUser);
     setStoredSession(staffUser, apiToken);
-    setUser(staffUser);
-    setToken(apiToken);
-    setAuthStatus("authenticated");
+    window.dispatchEvent(new CustomEvent("admin:role"));
+    publishAuthSnapshot({ user: staffUser, token: apiToken, authStatus: "authenticated" });
     toast.success(`Welcome back, ${staffUser.name}! Signed in as ${staffUser.role}.`);
     return staffUser;
   }, []);
@@ -173,9 +217,7 @@ export function useAuth() {
       // Server logout may fail if token already expired — that's fine
     }
     clearStoredSession();
-    setUser(null);
-    setToken(null);
-    setAuthStatus("unauthenticated");
+    publishAuthSnapshot({ user: null, token: null, authStatus: "unauthenticated" });
     toast.info("Signed out from Scrapify Operations Console.");
     if (typeof window !== "undefined") {
       window.location.href = "/login";
@@ -183,23 +225,23 @@ export function useAuth() {
   }, []);
 
   const updateProfile = useCallback((updated: Partial<StaffUser>) => {
-    setUser((prev) => {
-      if (!prev || !token) return prev;
-      const next = { ...prev, ...updated };
-      setStoredSession(next, token);
-      toast.success("Profile details updated successfully.");
-      return next;
-    });
-  }, [token]);
+    const prev = sharedAuthSnapshot.user;
+    const activeToken = sharedAuthSnapshot.token;
+    if (!prev || !activeToken) return;
+    const next = { ...prev, ...updated };
+    setStoredSession(next, activeToken);
+    publishAuthSnapshot({ user: next, token: activeToken, authStatus: "authenticated" });
+    toast.success("Profile details updated successfully.");
+  }, []);
 
   return {
-    user,
-    rawUser: user,
-    role: (user?.role ?? null) as AdminRole | null,
-    token,
-    authStatus,
-    isAuthenticated: authStatus === "authenticated",
-    isChecking: authStatus === "checking",
+    user: snapshot.user,
+    rawUser: snapshot.user,
+    role: (snapshot.user?.role ?? null) as AdminRole | null,
+    token: snapshot.token,
+    authStatus: snapshot.authStatus,
+    isAuthenticated: snapshot.authStatus === "authenticated",
+    isChecking: snapshot.authStatus === "checking",
     login,
     logout,
     updateProfile,

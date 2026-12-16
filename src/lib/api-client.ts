@@ -97,9 +97,9 @@ class ScrapifyAdminApiClient {
     let res: Response | null = null;
     for (let attempt = 0; ; attempt += 1) {
       try {
-        res = await fetch(url, { ...options, headers });
+        res = await fetch(url, { credentials: "omit", ...options, headers });
       } catch (err) {
-        if (retrySafe && attempt < 2) {
+        if (retrySafe && attempt < 3) {
           await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
           continue;
         }
@@ -107,7 +107,7 @@ class ScrapifyAdminApiClient {
         throw new Error(`Network error: Unable to reach the server. Please check your connection.`);
       }
 
-      if (retrySafe && (res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500) && attempt < 2) {
+      if (retrySafe && (res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500) && attempt < 3) {
         const retryAfter = Number(res.headers.get("Retry-After"));
         const serverDelay = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 10000) : 0;
         await new Promise((resolve) => setTimeout(resolve, Math.max(serverDelay, 250 * 2 ** attempt)));
@@ -528,6 +528,13 @@ class ScrapifyAdminApiClient {
   async cancelAuction(code: string, reason: string) {
     return this.request<any>(`/auctions/${code}/cancel`, {
       method: "POST",
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  async deleteAuction(code: string, reason: string) {
+    return this.request<any>(`/admin/auctions/${encodeURIComponent(code)}`, {
+      method: "DELETE",
       body: JSON.stringify({ reason }),
     });
   }

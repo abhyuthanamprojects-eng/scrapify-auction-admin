@@ -144,8 +144,15 @@ function EventWorkspace() {
   const [editPhotos, setEditPhotos] = useState<string[]>([]);
   const [editPhotoFiles, setEditPhotoFiles] = useState<File[]>([]);
   const [editForm, setEditForm] = useState<Record<string, string>>({});
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteReason, setDeleteReason] = useState("Incomplete test/legacy draft record.");
+  const [deleting, setDeleting] = useState(false);
 
   const normalizedStatus = String(event.status).toLowerCase().replaceAll("_", " ");
+  const isDraftOrEditable = ["draft", "sent back", "pending approval", "under review", "changes requested"].includes(normalizedStatus);
+  const hasIncompleteDraftFields =
+    normalizedStatus === "draft" &&
+    (!event.raw?.schedule_end || Number(event.reserve) <= 0 || Number(event.increment) <= 0 || event.owner === "—");
   const requiresReview = [
     "pending approval",
     "under review",
@@ -192,6 +199,24 @@ function EventWorkspace() {
       toast.error(error instanceof Error ? error.message : "Could not save note.");
     } finally {
       setNoteSaving(false);
+    }
+  };
+
+  const archiveDraft = async () => {
+    if (deleteReason.trim().length < 3) {
+      toast.error("Provide a short reason for archiving this draft.");
+      return;
+    }
+    setDeleting(true);
+    try {
+      await adminApi.deleteAuction(id, deleteReason.trim());
+      toast.success(`Auction ${id} archived.`);
+      setDeleteOpen(false);
+      navigate({ to: "/events" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not archive auction.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -480,6 +505,16 @@ function EventWorkspace() {
             <Button variant="outline" size="sm" onClick={openEdit} className="gap-1.5">
               <Pencil className="size-4" /> Edit auction
             </Button>
+            {isDraftOrEditable && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDeleteOpen(true)}
+                className="gap-1.5 border-red-300 text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="size-4" /> Archive draft
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -515,6 +550,34 @@ function EventWorkspace() {
           </div>
         }
       />
+
+      {hasIncompleteDraftFields && (
+        <section className="mb-5 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 shadow-sm sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-800">
+                Incomplete draft record
+              </p>
+              <p className="mt-1 text-sm text-foreground">
+                This draft is missing commercial or schedule fields (e.g. end time, reserve, increment, owner, terms, or documents). Edit the details before submission or archive it.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={openEdit}>
+                Complete details
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDeleteOpen(true)}
+                className="border-red-300 text-red-700 hover:bg-red-50"
+              >
+                Archive draft
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {requiresReview && (
         <section className="mb-5 rounded-2xl border border-orange-200 bg-orange-50/80 p-4 shadow-sm sm:p-5">
@@ -1269,6 +1332,31 @@ function EventWorkspace() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditOpen(false)} disabled={editSaving}>Cancel</Button>
             <Button onClick={() => void saveEdit()} disabled={editSaving}>{editSaving ? "Saving…" : "Save auction changes"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleteOpen} onOpenChange={(open) => !open && setDeleteOpen(false)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Archive draft auction</DialogTitle>
+            <DialogDescription>
+              Archiving marks {event.id} as cancelled while keeping audit history intact. Incomplete drafts cannot be submitted or published until completed.
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            rows={3}
+            value={deleteReason}
+            onChange={(e) => setDeleteReason(e.target.value)}
+            placeholder="Reason for archiving this draft…"
+          />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => void archiveDraft()} disabled={deleting}>
+              {deleting ? "Archiving…" : "Confirm archive"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -123,6 +123,7 @@ function Fulfilment() {
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [partialError, setPartialError] = useState<string | null>(null);
   const [claimAction, setClaimAction] = useState<ClaimAction | null>(null);
   const [claimReason, setClaimReason] = useState("");
   const [claimTargetStatus, setClaimTargetStatus] = useState("under_review");
@@ -137,20 +138,34 @@ function Fulfilment() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
-    try {
-      const [fulfilRes, dispRes] = await Promise.all([
-        adminApi.getFulfilments(),
-        adminApi.getDisputes(),
-      ]);
+    setPartialError(null);
+    const [fulfilOutcome, dispOutcome] = await Promise.allSettled([
+      adminApi.getFulfilments(),
+      adminApi.getDisputes(),
+    ]);
+    const errors: string[] = [];
+    if (fulfilOutcome.status === "fulfilled") {
+      const fulfilRes = fulfilOutcome.value;
       const rawOrders = Array.isArray(fulfilRes?.data) ? fulfilRes.data : Array.isArray(fulfilRes) ? fulfilRes : [];
-      const rawDisputes = Array.isArray(dispRes?.data) ? dispRes.data : Array.isArray(dispRes) ? dispRes : [];
       setOrders(rawOrders.map(mapOrder));
-      setDisputes(rawDisputes.map(mapDispute));
-    } catch (err: any) {
-      setError(err?.message ?? "Failed to load fulfilment data");
-    } finally {
-      setLoading(false);
+    } else {
+      setOrders([]);
+      errors.push(`Orders: ${fulfilOutcome.reason instanceof Error ? fulfilOutcome.reason.message : "Failed to load orders"}`);
     }
+    if (dispOutcome.status === "fulfilled") {
+      const dispRes = dispOutcome.value;
+      const rawDisputes = Array.isArray(dispRes?.data) ? dispRes.data : Array.isArray(dispRes) ? dispRes : [];
+      setDisputes(rawDisputes.map(mapDispute));
+    } else {
+      setDisputes([]);
+      errors.push(`Disputes: ${dispOutcome.reason instanceof Error ? dispOutcome.reason.message : "Failed to load disputes"}`);
+    }
+    if (errors.length === 2) {
+      setError(errors.join(" · "));
+    } else if (errors.length > 0) {
+      setPartialError(errors.join(" · "));
+    }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -270,6 +285,13 @@ function Fulfilment() {
         title="Fulfilment & Disputes"
         description="What happens after the hammer falls: pickup and delivery execution, acceptance, quantity variance, SLA breaches and dispute resolution."
       />
+
+      {partialError && (
+        <div className="card-premium mb-4 flex items-center justify-between gap-3 border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <span>Partial data load warning: {partialError}</span>
+          <Button variant="outline" size="sm" onClick={fetchData}>Retry</Button>
+        </div>
+      )}
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-6">
         <StatCard label="Open orders" value={orders.filter((o) => o.status !== "Completed").length} />

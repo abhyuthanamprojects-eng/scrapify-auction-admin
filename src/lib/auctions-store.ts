@@ -211,12 +211,15 @@ export function useTokensState() {
 
 export function useTokens(): TokenRow[] { return useTokensState().tokens; }
 export async function createToken(input: { auctionId: string; type: TokenType; expiresAt: string }) {
-  return adminApi.createToken({ auction_code: input.auctionId, access_type: input.type === "Can Bid" ? "bid" : "view", expires_at: input.expiresAt });
+  return adminApi.createToken({
+    auction_id: input.auctionId,
+    type: input.type === "Can Bid" ? "can_bid" : "view_only",
+    expires_at: input.expiresAt,
+  });
 }
 export async function revokeToken(id: string) { return adminApi.revokeToken(id); }
 export function tokenShareLink(token: TokenRow) {
-  const origin = typeof window === "undefined" ? "https://scrapifyauctions.com" : window.location.origin;
-  return token.link || `${origin}/auction-access/${encodeURIComponent(token.token)}`;
+  return token.share_link || token.link || `https://scrapifyauctions.com/join/${encodeURIComponent(token.token)}`;
 }
 export function tokenStatusTone(status: TokenStatus) {
   if (status.toLowerCase() === "active") return { bg: "bg-emerald-50", text: "text-emerald-700", ring: "ring-emerald-200", dot: "bg-emerald-500" };
