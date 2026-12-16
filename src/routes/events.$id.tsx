@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
@@ -118,12 +118,23 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number];
 
+function toLocalDateTimeInput(value: unknown): string {
+  if (!value) return "";
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return "";
+  const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return shifted.toISOString().slice(0, 16);
+}
+
 function EventWorkspace() {
   const { id } = Route.useParams();
   const { event } = Route.useLoaderData();
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("Summary");
   const [note, setNote] = useState("");
+  const [notesList, setNotesList] = useState<Array<{ id: number; note: string; user_name: string; role?: string; created_at: string }>>([]);
+  const [notesLoading, setNotesLoading] = useState(true);
+  const [noteSaving, setNoteSaving] = useState(false);
   const [reviewAction, setReviewAction] = useState<"approve" | "changes" | "reject" | null>(null);
   const [reviewComment, setReviewComment] = useState("");
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
@@ -141,6 +152,47 @@ function EventWorkspace() {
     "sent back",
   ].includes(normalizedStatus);
   const canOpenLiveControls = ["approved", "published", "live"].includes(normalizedStatus);
+
+  useEffect(() => {
+    let active = true;
+    setNotesLoading(true);
+    adminApi
+      .getAuctionNotes(id)
+      .then((res) => {
+        if (active) setNotesList(Array.isArray(res?.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (active) setNotesList([]);
+      })
+      .finally(() => {
+        if (active) setNotesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const submitNote = async () => {
+    const trimmed = note.trim();
+    if (trimmed.length < 2) {
+      toast.error("Enter an audit note before saving.");
+      return;
+    }
+    setNoteSaving(true);
+    try {
+      const res = await adminApi.addAuctionNote(id, trimmed);
+      const created = res?.data ?? res;
+      if (created?.id) {
+        setNotesList((prev) => [created, ...prev]);
+      }
+      setNote("");
+      toast.success("Internal note saved.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save note.");
+    } finally {
+      setNoteSaving(false);
+    }
+  };
 
   const openEdit = () => {
     const raw = event.raw ?? {};
@@ -163,12 +215,12 @@ function EventWorkspace() {
       category: value("category", event.category),
       quantity: value("quantity"),
       uom: value("uom", "MT"),
-      reserve_price: value("reserve_price", String(event.reserve ?? "")),
-      starting_price: value("starting_price", String(event.currentPrice ?? "")),
-      bid_increment: value("bid_increment", String(event.increment ?? "")),
-      emd_amount: value("emd_amount"),
-      schedule_start: value("schedule_start", event.startAt ? new Date(event.startAt).toISOString().slice(0, 16) : ""),
-      schedule_end: value("schedule_end", event.endAt ? new Date(event.endAt).toISOString().slice(0, 16) : ""),
+      reserve_price: value("reserve_price_inr", value("reserve_price", String(event.reserve ?? ""))),
+      starting_price: value("starting_price_inr", value("starting_price", String(event.currentPrice ?? ""))),
+      bid_increment: value("bid_increment_inr", value("bid_increment", String(event.increment ?? ""))),
+      emd_amount: value("emd_amount_inr", value("emd_amount")),
+      schedule_start: toLocalDateTimeInput(raw.schedule_start ?? event.startAt),
+      schedule_end: toLocalDateTimeInput(raw.schedule_end ?? event.endAt),
       payment_terms: value("payment_terms"),
       lifting_period: value("lifting_period"),
       lifting_unit: value("lifting_unit", "Days"),
@@ -192,6 +244,18 @@ function EventWorkspace() {
     if (!editForm.title?.trim() || !editForm.category?.trim()) {
       toast.error("Auction title and category are required.");
       return;
+    }
+    if (editForm.schedule_start && !editForm.schedule_end) {
+      toast.error("End time is required when start time is provided.");
+      return;
+    }
+    if (editForm.schedule_start && editForm.schedule_end) {
+      const startMs = new Date(editForm.schedule_start).getTime();
+      const endMs = new Date(editForm.schedule_end).getTime();
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+        toast.error("Scheduled end time must be strictly after start time.");
+        return;
+      }
     }
     setEditSaving(true);
     try {
@@ -602,20 +666,31 @@ function EventWorkspace() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={3}
-                disabled
-                placeholder="Internal audit notes require API persistence (not yet enabled)…"
+                disabled={noteSaving}
+                placeholder="Add internal audit or operations note…"
               />
               <Button
                 size="sm"
                 variant="outline"
-                disabled
-                onClick={() => {
-                  toast.info("Internal notes persistence is not available from the API yet.");
-                  setNote("");
-                }}
+                disabled={noteSaving || note.trim().length < 2}
+                onClick={() => void submitNote()}
               >
-                Notes API unavailable
+                {noteSaving ? "Saving…" : "Save internal note"}
               </Button>
+              {notesLoading ? (
+                <p className="text-xs text-muted-foreground">Loading notes…</p>
+              ) : notesList.length > 0 ? (
+                <ul className="space-y-2 border-t border-border pt-2">
+                  {notesList.map((n) => (
+                    <li key={n.id} className="rounded-lg bg-muted/50 p-2.5 text-xs">
+                      <p className="font-medium text-foreground">{n.note}</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        {n.user_name} ({n.role || "staff"}) · {fmtDate(n.created_at)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
           </Section>
         </div>
@@ -690,31 +765,37 @@ function EventWorkspace() {
 
       {tab === "Documents" && (
         <Section
-          title="Event documents"
-          description="Terms, inspection reports and vendor submissions"
+          title="Event documents & terms"
+          description="Terms, inspection details and uploaded event documents"
         >
-          <ul className="divide-y divide-border">
-            {[
-              "Terms & Conditions",
-              "Inspection Report",
-              "Lot Photographs",
-              "Compliance Annexure",
-              "Award Letter Template",
-            ].map((d) => (
-              <li key={d} className="flex items-center justify-between py-2.5 text-sm">
-                <span>{d}</span>
-                <div className="flex items-center gap-3">
-                  <StatusPill value="Verified" />
-                  <button
-                    className="text-xs text-primary hover:underline"
-                    onClick={() => toast.success(`${d} downloaded`)}
-                  >
-                    Download
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {Array.isArray(event.documents) && event.documents.length > 0 ? (
+            <ul className="divide-y divide-border">
+              {event.documents.map((d: any) => (
+                <li key={d.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <div>
+                    <span className="font-medium">{d.file_name || d.doc_type}</span>
+                    <span className="ml-2 text-xs uppercase text-muted-foreground">{d.doc_type}</span>
+                  </div>
+                  <StatusPill value={String(d.status || "uploaded")} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No auction document files uploaded for this event.</p>
+          )}
+          {(event.termsText || (Array.isArray(event.termsConditions) && event.termsConditions.length > 0)) && (
+            <div className="mt-5 space-y-2 border-t border-border pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Applicable Terms & Rules</p>
+              {event.termsText && <p className="whitespace-pre-line text-sm text-foreground">{event.termsText}</p>}
+              {Array.isArray(event.termsConditions) &&
+                event.termsConditions.map((tc: any, idx: number) => (
+                  <div key={tc.id ?? idx} className="rounded-lg border border-border p-3 text-xs">
+                    <p className="font-semibold text-foreground">{tc.title}</p>
+                    <p className="mt-1 whitespace-pre-line text-muted-foreground">{tc.content}</p>
+                  </div>
+                ))}
+            </div>
+          )}
         </Section>
       )}
 
@@ -1263,15 +1344,38 @@ function mapApiAuction(auction: any, fallbackId: string): any {
     return `${apiOrigin}/${raw.replace(/^\//, "")}`;
   };
 
+  const rawTermsVersion = auction.terms_version;
+  const formattedTermsVersion =
+    rawTermsVersion && typeof rawTermsVersion === "object"
+      ? rawTermsVersion.version
+        ? `v${rawTermsVersion.version}`
+        : "—"
+      : String(rawTermsVersion ?? "—");
+  const resolvedEmdAmount = Number(auction.emd_amount_inr ?? auction.emd_amount ?? 0);
+  const resolvedEmdPercent =
+    auction.emd_percentage != null
+      ? Number(auction.emd_percentage)
+      : auction.emd_percent != null
+        ? Number(auction.emd_percent)
+        : reserve > 0
+          ? Number(((resolvedEmdAmount / reserve) * 100).toFixed(1))
+          : 0;
+  const resolvedAntiSnipe = Number(
+    auction.anti_snipe_minutes ??
+      auction.anti_snipe ??
+      rawTermsVersion?.rules?.continuation_slot_minutes ??
+      0,
+  );
+
   return {
     id: auction.code ?? fallbackId,
     raw: auction,
     name: auction.title ?? auction.name ?? fallbackId,
-    kind: auction.kind ?? "Auction",
-    template: auction.template ?? "Standard",
-    customerId: customer.code ?? customer.id ?? auction.customer_id ?? "",
-    customerName: customer.company_name ?? customer.name ?? auction.customer_name ?? "Customer",
-    category: auction.category ?? "—",
+    kind: auction.kind ?? auction.lot_type ?? "Auction",
+    template: auction.template?.name ?? auction.template ?? auction.template_code ?? "Standard",
+    customerId: customer.code ?? auction.organization_id ?? customer.id ?? auction.customer_id ?? "",
+    customerName: customer.company_name ?? auction.company ?? customer.name ?? auction.customer_name ?? "—",
+    category: auction.category?.name ?? auction.category ?? "—",
     direction:
       String(auction.direction ?? "forward").toLowerCase() === "reverse" ? "Reverse" : "Forward",
     status: normalizedStatus || "Pending",
@@ -1285,12 +1389,15 @@ function mapApiAuction(auction: any, fallbackId: string): any {
     startAt: auction.published_at ?? auction.schedule_start ?? auction.created_at ?? "",
     endAt: auction.schedule_end ?? auction.closed_at ?? "",
     createdAt: auction.created_at ?? "",
-    owner: auction.owner?.name ?? auction.owner_name ?? "—",
-    extensions: auction.extensions ?? 0,
-    emdPercent: Number(auction.emd_percentage ?? auction.emd_percent ?? 0),
-    increment: Number(auction.bid_increment_inr ?? auction.increment ?? 0),
-    antiSnipe: Number(auction.anti_snipe_minutes ?? auction.anti_snipe ?? 0),
-    termsVersion: auction.terms_version ?? "—",
+    owner: auction.owner?.name ?? auction.owner_name ?? auction.submitted_by ?? auction.contact?.name ?? "—",
+    extensions: Array.isArray(auction.extensions) ? auction.extensions.length : Number(auction.extensions ?? 0),
+    emdPercent: resolvedEmdPercent,
+    increment: Number(auction.bid_increment_inr ?? auction.bid_increment ?? auction.increment ?? 0),
+    antiSnipe: resolvedAntiSnipe,
+    termsVersion: formattedTermsVersion,
+    termsText: typeof auction.terms === "string" ? auction.terms : "",
+    termsConditions: Array.isArray(auction.terms_conditions) ? auction.terms_conditions : [],
+    documents: Array.isArray(auction.documents) ? auction.documents : [],
     integrityScore: Number(auction.integrity_score ?? 0),
     lots: (auction.sub_lots ?? auction.lots ?? []).map((l: any) => ({
       id: String(l.id ?? l.code ?? ""),

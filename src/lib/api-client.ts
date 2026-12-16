@@ -444,6 +444,17 @@ class ScrapifyAdminApiClient {
     return this.request<any>(`/auctions/${code}`);
   }
 
+  async getAuctionNotes(code: string) {
+    return this.request<any>(`/auctions/${encodeURIComponent(code)}/notes`);
+  }
+
+  async addAuctionNote(code: string, note: string) {
+    return this.request<any>(`/auctions/${encodeURIComponent(code)}/notes`, {
+      method: "POST",
+      body: JSON.stringify({ note }),
+    });
+  }
+
   async getLiveState(code: string) {
     return this.request<any>(`/auctions/${code}/live-state`);
   }

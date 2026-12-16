@@ -160,10 +160,11 @@ function NewAuction() {
       !form.category.trim() ||
       !form.quantity ||
       !form.company.trim() ||
-      !form.scheduleStart
+      !form.scheduleStart ||
+      !form.scheduleEnd
     ) {
       toast.error(
-        "Select the auction owner and complete the auction title, category, quantity, and start time.",
+        "Select the auction owner and complete the auction title, category, quantity, start time, and end time.",
       );
       return;
     }
@@ -197,12 +198,16 @@ function NewAuction() {
       toast.error("Slot durations must be greater than zero.");
       return;
     }
-    if (Number.isNaN(scheduleStart.getTime()) || (scheduleEnd && Number.isNaN(scheduleEnd.getTime()))) {
-      toast.error("Please choose valid auction schedule dates.");
+    if (Number.isNaN(scheduleStart.getTime()) || !scheduleEnd || Number.isNaN(scheduleEnd.getTime())) {
+      toast.error("Please choose valid auction start and end schedule dates.");
       return;
     }
-    if (scheduleEnd && scheduleEnd <= scheduleStart) {
-      toast.error("Auction end must be after the start time.");
+    if (scheduleEnd.getTime() <= Date.now()) {
+      toast.error("Auction end time must be in the future.");
+      return;
+    }
+    if (scheduleEnd <= scheduleStart) {
+      toast.error("Auction end must be strictly after the start time.");
       return;
     }
     if (scheduleEnd && scheduleEnd.getTime() - scheduleStart.getTime() > maximumDurationMinutes * 60_000) {
@@ -612,10 +617,11 @@ function NewAuction() {
               required
             />
             <Field
-              label="Optional scheduled end"
+              label="Scheduled end *"
               value={form.scheduleEnd}
               onChange={(value) => set("scheduleEnd", value)}
               type="datetime-local"
+              required
             />
             <Field
               label="Initial slot (minutes)"
