@@ -46,6 +46,7 @@ import {
 } from "@/lib/ops/data";
 
 export const Route = createFileRoute("/events/$id")({
+  ssr: false,
   loader: async ({ params }) => {
     const localEvent = getEvent(params.id);
     if (localEvent) {
