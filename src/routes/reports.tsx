@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertTriangle, Download, FileSpreadsheet, TrendingUp, Trophy, Layers, FileText, Gavel, Users } from "lucide-react";
 import { useMemo, useState } from "react";
-import { auctionStatusTone, formatInr, useAuctions, type AuctionCategory } from "@/lib/auctions-store";
+import { auctionStatusTone, formatInr, useAuctionsState, type AuctionCategory } from "@/lib/auctions-store";
 import { toast } from "sonner";
 import { generateH1Report } from "@/lib/h1-report";
 import { generateAllBidReport, generateAllBidderReport } from "@/lib/bid-reports";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/reports")({
 });
 
 function ReportsPage() {
-  const auctions = useAuctions();
+  const { auctions, loading: auctionsLoading, error: auctionsError, refetch: refetchAuctions } = useAuctionsState();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [category, setCategory] = useState<AuctionCategory | "all">("all");
@@ -114,6 +114,18 @@ function ReportsPage() {
           </div>
         }
       />
+
+      {auctionsError && (
+        <div className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <span>Unable to load auctions for reports: {auctionsError}</span>
+          <Button variant="outline" size="sm" onClick={() => void refetchAuctions()}>
+            Retry
+          </Button>
+        </div>
+      )}
+      {auctionsLoading && auctions.length === 0 && (
+        <div className="mb-4 text-sm text-muted-foreground">Loading auction reports…</div>
+      )}
 
       <div className="mb-4 rounded-xl border border-accent/30 bg-accent/5 p-4 flex items-start gap-3">
         <AlertTriangle className="h-4 w-4 text-accent shrink-0 mt-0.5" />

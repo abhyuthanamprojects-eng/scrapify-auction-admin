@@ -33,6 +33,7 @@ type TNC = {
 
 const TYPE_BADGE: Record<string, string> = {
   general: "bg-blue-50 text-blue-700 ring-blue-300 dark:bg-blue-950 dark:text-blue-300",
+  registration: "bg-indigo-50 text-indigo-700 ring-indigo-300 dark:bg-indigo-950 dark:text-indigo-300",
   payment: "bg-emerald-50 text-emerald-700 ring-emerald-300 dark:bg-emerald-950 dark:text-emerald-300",
   inspection: "bg-amber-50 text-amber-700 ring-amber-300 dark:bg-amber-950 dark:text-amber-300",
   delivery: "bg-purple-50 text-purple-700 ring-purple-300 dark:bg-purple-950 dark:text-purple-300",
@@ -48,7 +49,7 @@ const APPLICABLE_BADGE: Record<string, string> = {
   seller: "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
 };
 
-const TYPES = ["general", "auction", "payment", "inspection", "delivery", "liability", "dispute", "compliance"] as const;
+const TYPES = ["general", "registration", "auction", "payment", "inspection", "delivery", "liability", "dispute", "compliance"] as const;
 const APPLICABLE = ["all", "buyer", "seller"] as const;
 
 type CategoryOption = { id: number; label: string; isChild: boolean };

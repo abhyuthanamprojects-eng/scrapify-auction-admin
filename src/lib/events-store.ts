@@ -21,46 +21,86 @@ export interface AuctionEvent {
   value: number;
 }
 
-export function useAuctionEvents(): AuctionEvent[] {
+function responseRows(payload: any): any[] {
+  const candidates = [
+    payload,
+    payload?.data,
+    payload?.data?.data,
+    payload?.data?.items,
+    payload?.data?.auctions,
+    payload?.items,
+    payload?.auctions,
+    payload?.results,
+  ];
+  return candidates.find(Array.isArray) ?? [];
+}
+
+function labelValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return String(record.name ?? record.title ?? record.label ?? "");
+  }
+  return "";
+}
+
+export function useAuctionEventsState() {
   const [events, setEvents] = useState<AuctionEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refetch = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await adminApi.getAuctions({ per_page: 100 });
+      const auctions = responseRows(response);
+      const mapped = auctions.map((a: any) => ({
+        id: a.code ?? String(a.id ?? ""),
+        name: a.title ?? "Untitled auction",
+        kind: labelValue(a.kind) || String(a.lot_type ?? ""),
+        template: labelValue(a.template) || String(a.template_name ?? ""),
+        customerName:
+          a.customer?.company_name ??
+          a.organization?.name ??
+          a.company ??
+          a.company_name ??
+          "",
+        category: labelValue(a.category) || String(a.category_name ?? ""),
+        direction: normalizeDirection(a.direction),
+        status: normalizeStatus(a.status),
+        currentPrice: a.current_highest_inr || a.reserve_price_inr || 0,
+        participants: Array.from(
+          { length: Number(a.bidders ?? a.bidders_count ?? 0) },
+          (_, index) => ({ name: `Bidder ${index + 1}` }),
+        ),
+        bidCount: a.bids_count || 0,
+        risk: calculateRisk(a),
+        startAt: a.published_at ?? a.schedule_start ?? a.created_at ?? "",
+        endAt: a.schedule_end ?? a.closed_at ?? "",
+        createdAt: a.created_at ?? "",
+        owner: a.owner?.name ?? a.owner_name ?? a.submitted_by_name ?? "",
+        value: a.final_price_inr || a.current_highest_inr || a.reserve_price_inr || 0,
+      }));
+      setEvents(mapped);
+    } catch (cause) {
+      console.error("Failed to fetch auction events:", cause);
+      setEvents([]);
+      setError(cause instanceof Error ? cause.message : "Failed to load auction events.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        const response = await adminApi.getAuctions();
-        const auctions = response?.data ?? response;
-        const mapped = (auctions as any[]).map((a: any) => ({
-          id: a.code,
-          name: a.title,
-          kind: a.kind ?? "",
-          template: a.template ?? "",
-          customerName: a.customer?.company_name ?? "",
-          category: a.category ?? "",
-          direction: normalizeDirection(a.direction),
-          status: normalizeStatus(a.status),
-          currentPrice: a.current_highest_inr || a.reserve_price_inr || 0,
-          participants: Array.from({ length: Number(a.bidders ?? a.bidders_count ?? 0) }, (_, index) => ({ name: `Bidder ${index + 1}` })),
-          bidCount: a.bids_count || 0,
-          risk: calculateRisk(a),
-          startAt: a.published_at ?? a.schedule_start ?? a.created_at ?? "",
-          endAt: a.schedule_end ?? a.closed_at ?? "",
-          createdAt: a.created_at ?? "",
-          owner: a.owner?.name ?? a.owner_name ?? "",
-          value: a.final_price_inr || a.current_highest_inr || a.reserve_price_inr || 0,
-        }));
-        setEvents(mapped);
-      } catch (error) {
-        console.error("Failed to fetch auction events:", error);
-        setEvents([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchEvents();
+    void refetch();
   }, []);
 
-  return events;
+  return { events, loading, error, refetch };
+}
+
+export function useAuctionEvents(): AuctionEvent[] {
+  return useAuctionEventsState().events;
 }
 
 function normalizeDirection(direction: unknown): "Forward" | "Reverse" {

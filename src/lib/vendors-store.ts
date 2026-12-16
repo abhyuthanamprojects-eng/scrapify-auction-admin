@@ -254,7 +254,7 @@ function mapVendor(v: any): Vendor {
 /* ------------------------------------------------------------------ */
 
 export async function fetchVendors(params: Record<string, any> = {}): Promise<Vendor[]> {
-  const res = await adminApi.getVendors(params);
+  const res = await adminApi.getVendors({ per_page: 100, ...params });
   const payload = Array.isArray(res) ? res : ((res as any).data ?? res);
   const list = Array.isArray(payload)
     ? payload

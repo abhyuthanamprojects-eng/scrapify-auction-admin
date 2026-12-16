@@ -169,19 +169,23 @@ function CustomersIndex() {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <StatCard label="Businesses" value={vendors.length} />
-        <StatCard label="Approved" value={approved} tone="good" />
-        <StatCard label="Pending KYB" value={pending} tone="warn" />
+        <StatCard label="Businesses" value={loading ? "…" : vendors.length} />
+        <StatCard label="Approved" value={loading ? "…" : approved} tone="good" />
+        <StatCard label="Pending KYB" value={loading ? "…" : pending} tone="warn" />
         <StatCard
           label="Seller accounts"
-          value={vendors.filter((vendor) => vendor.userRole === "seller").length}
+          value={loading ? "…" : vendors.filter((vendor) => vendor.userRole === "seller").length}
         />
         <StatCard
           label="Buyer accounts"
-          value={vendors.filter((vendor) => vendor.userRole === "buyer").length}
+          value={loading ? "…" : vendors.filter((vendor) => vendor.userRole === "buyer").length}
         />
       </div>
-      {error ? (
+      {loading && vendors.length === 0 ? (
+        <div className="card-premium p-8 text-center text-sm text-muted-foreground">
+          Loading customer and vendor records…
+        </div>
+      ) : error ? (
         <div className="card-premium flex items-center justify-between gap-4 p-5 text-sm text-destructive">
           <span>Unable to load customer/vendor records: {error.message}</span>
           <Button variant="outline" onClick={() => void refetch()}>

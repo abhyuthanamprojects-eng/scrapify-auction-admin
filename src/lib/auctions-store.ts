@@ -108,7 +108,7 @@ export function mapAuction(raw: any): Auction {
 }
 
 export async function fetchAuctions(params: Record<string, any> = {}): Promise<Auction[]> {
-  const payload = await adminApi.getAuctions(params);
+  const payload = await adminApi.getAuctions({ per_page: 100, ...params });
   return responseRows(payload).map(mapAuction).filter((auction) => auction.id);
 }
 

@@ -12,7 +12,7 @@ import {
   type Column,
 } from "@/components/ops/ops-ui";
 import { ageLabel, countdown, fmtDay, fmtMoney } from "@/lib/ops/data";
-import { useAuctionEvents, type AuctionEvent } from "@/lib/events-store";
+import { useAuctionEventsState, type AuctionEvent } from "@/lib/events-store";
 import { Plus } from "lucide-react";
 
 export const Route = createFileRoute("/events/")({
@@ -56,7 +56,7 @@ const NEEDS_ACTION: string[] = [
 
 function EventsIndex() {
   const navigate = useNavigate();
-  const events = useAuctionEvents();
+  const { events, loading, error, refetch } = useAuctionEventsState();
   const customers = Array.from(new Set(events.map((e) => e.customerName)));
   const liveEvents = events.filter((e) => e.status === "Live");
   const statusOptions = Array.from(new Set(events.map((event) => event.status))).sort();
@@ -99,7 +99,7 @@ function EventsIndex() {
         if (tab === "Needs Action" && !NEEDS_ACTION.includes(e.status)) return false;
         if (tab === "Live" && e.status !== "Live") return false;
         if (tab === "Scheduled" && e.status !== "Scheduled") return false;
-        if (tab === "Draft" && !["Draft Review", "Ready to Publish"].includes(e.status))
+        if (tab === "Draft" && !["Draft", "Draft Review", "Ready to Publish"].includes(e.status))
           return false;
         if (tab === "Closed" && !["Closed", "Cancelled"].includes(e.status)) return false;
         if (status !== "All" && e.status !== status) return false;
@@ -199,19 +199,28 @@ function EventsIndex() {
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <StatCard label="Total events" value={events.length} />
-        <StatCard label="Live" value={liveEvents.length} tone="live" />
+        <StatCard label="Total events" value={loading ? "…" : events.length} />
+        <StatCard label="Live" value={loading ? "…" : liveEvents.length} tone="live" />
         <StatCard
           label="Needs action"
-          value={events.filter((e) => NEEDS_ACTION.includes(e.status)).length}
+          value={loading ? "…" : events.filter((e) => NEEDS_ACTION.includes(e.status)).length}
           tone="warn"
         />
-        <StatCard label="Scheduled" value={events.filter((e) => e.status === "Scheduled").length} />
+        <StatCard label="Scheduled" value={loading ? "…" : events.filter((e) => e.status === "Scheduled").length} />
         <StatCard
           label="Pipeline value"
-          value={fmtMoney(events.reduce((a, e) => a + e.value, 0))}
+          value={loading ? "…" : fmtMoney(events.reduce((a, e) => a + e.value, 0))}
         />
       </div>
+
+      {error && (
+        <div className="card-premium mb-4 flex items-center justify-between gap-4 border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <span>Unable to load events from API: {error}</span>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
 
       <div className="card-premium p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

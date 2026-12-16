@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { type AdminRole } from "@/lib/ops/roles";
 import { toast } from "sonner";
-import { adminApi } from "@/lib/api-client";
+import { adminApi, ApiForbiddenError, ApiUnauthorizedError } from "@/lib/api-client";
 
 export interface StaffUser {
   id: string;
@@ -116,12 +116,31 @@ export function useAuth() {
         setToken(storedToken);
         setAuthStatus("authenticated");
       })
-      .catch(() => {
-        // Token is invalid/expired — clear everything
-        clearStoredSession();
+      .catch((cause) => {
+        if (cause instanceof ApiUnauthorizedError || cause instanceof ApiForbiddenError) {
+          clearStoredSession();
+          setUser(null);
+          setToken(null);
+          setAuthStatus("unauthenticated");
+          return;
+        }
+        // Preserve the existing session across transient network or 5xx outages so
+        // navigating the admin panel never logs staff out on a temporary failure.
+        try {
+          const cached = typeof window !== "undefined" ? window.sessionStorage.getItem(USER_KEY) : null;
+          if (cached) {
+            const parsed = JSON.parse(cached) as StaffUser;
+            setUser(parsed);
+            setToken(storedToken);
+            setAuthStatus("authenticated");
+            return;
+          }
+        } catch {
+          // Ignore malformed cached user data and fall back safely.
+        }
         setUser(null);
-        setToken(null);
-        setAuthStatus("unauthenticated");
+        setToken(storedToken);
+        setAuthStatus("authenticated");
       })
       .finally(() => {
         validatingRef.current = false;

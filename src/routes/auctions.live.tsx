@@ -126,10 +126,12 @@ function LiveMonitor() {
   const [loading, setLoading] = useState(false);
   const [reason, setReason] = useState("");
   const [stale, setStale] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const canControl = roleCan(role, "act.auctionControl");
 
   const loadAuctions = useCallback(async () => {
-    const response = await adminApi.getAuctions({ status: "published,approved,live" });
+    setLoadError(null);
+    const response = await adminApi.getAuctions({ status: "published,approved,live", per_page: 50 });
     const payload = response?.data ?? response;
     const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : Array.isArray(payload?.auctions) ? payload.auctions : [];
     const normalizedRows = rows.map((a: any) => ({
@@ -173,7 +175,11 @@ function LiveMonitor() {
   }, [selected]);
 
   useEffect(() => {
-    loadAuctions().catch((e) => toast.error(e.message));
+    loadAuctions().catch((e) => {
+      const msg = e instanceof Error ? e.message : "Failed to load auctions.";
+      setLoadError(msg);
+      toast.error(msg);
+    });
   }, [loadAuctions]);
   useEffect(() => {
     if (!selected) return;
@@ -211,8 +217,16 @@ function LiveMonitor() {
           <Radio className="mx-auto mb-4 h-10 w-10 text-cyan-400" />
           <p className="text-lg font-semibold text-white">No auction rooms available</p>
           <p className="mt-1 text-sm">
-            The live auction list will appear when the API returns published or live auctions.
+            {loadError || "The live auction list will appear when the API returns published or live auctions."}
           </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4 border-slate-700 text-slate-200 hover:bg-slate-800"
+            onClick={() => void loadAuctions().catch((e) => setLoadError(e instanceof Error ? e.message : "Failed to load auctions."))}
+          >
+            Retry connection
+          </Button>
         </div>
       </div>
     );

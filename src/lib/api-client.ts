@@ -7,6 +7,15 @@ const API_BASE_URL =
   (typeof window !== "undefined" && (window as any).ENV_API_URL) ||
   "https://api.scrapifyauctions.com/api/v1";
 
+function toQueryString(params: Record<string, any> = {}): string {
+  const sp = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") continue;
+    sp.set(key, String(value));
+  }
+  return sp.toString();
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message?: string;
@@ -82,12 +91,29 @@ class ScrapifyAdminApiClient {
       headers["Authorization"] = `Bearer ${this.token}`;
     }
 
-    let res: Response;
-    try {
-      res = await fetch(url, { ...options, headers });
-    } catch (err) {
-      console.warn(`[AdminApi] Network error for ${endpoint}:`, err);
-      throw new Error(`Network error: Unable to reach the server. Please check your connection.`);
+    const method = (options.method || "GET").toUpperCase();
+    const retrySafe = method === "GET" || method === "HEAD";
+
+    let res: Response | null = null;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        res = await fetch(url, { ...options, headers });
+      } catch (err) {
+        if (retrySafe && attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
+          continue;
+        }
+        console.warn(`[AdminApi] Network error for ${endpoint}:`, err);
+        throw new Error(`Network error: Unable to reach the server. Please check your connection.`);
+      }
+
+      if (retrySafe && (res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500) && attempt < 2) {
+        const retryAfter = Number(res.headers.get("Retry-After"));
+        const serverDelay = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 10000) : 0;
+        await new Promise((resolve) => setTimeout(resolve, Math.max(serverDelay, 250 * 2 ** attempt)));
+        continue;
+      }
+      break;
     }
 
     // Handle auth errors centrally
@@ -221,7 +247,7 @@ class ScrapifyAdminApiClient {
   }
 
   async getOtpHistory(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/admin/otp-history${query ? `?${query}` : ""}`);
   }
 
@@ -266,7 +292,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Organizations & Customers ---------------- */
   async getOrganizations(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/organizations${query ? `?${query}` : ""}`);
   }
 
@@ -287,7 +313,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Vendors & KYB Verification ---------------- */
   async getVendors(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/vendors${query ? `?${query}` : ""}`);
   }
 
@@ -322,7 +348,7 @@ class ScrapifyAdminApiClient {
   }
 
   async getKyb(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/admin/kyb${query ? `?${query}` : ""}`);
   }
   async getKybDetails(id: number | string) {
@@ -410,7 +436,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Auctions & Control Room ---------------- */
   async getAuctions(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/auctions${query ? `?${query}` : ""}`);
   }
 
@@ -497,7 +523,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Approvals Workflow ---------------- */
   async getApprovals(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<ApiResponse<any>>(`/approvals${query ? `?${query}` : ""}`);
   }
 
@@ -514,7 +540,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Disputes ---------------- */
   async getDisputes(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<ApiResponse<any>>(`/disputes${query ? `?${query}` : ""}`);
   }
 
@@ -567,7 +593,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Risk & Fraud Detection ---------------- */
   async getRiskFlags(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<ApiResponse<any>>(`/risk/flags${query ? `?${query}` : ""}`);
   }
 
@@ -751,7 +777,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Wallet & EMD ---------------- */
   async getEmdList(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/admin/emd${query ? `?${query}` : ""}`);
   }
 
@@ -894,7 +920,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Auction Templates ---------------- */
   async getAuctionTemplates(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/auction-templates${query ? `?${query}` : ""}`);
   }
 
@@ -931,7 +957,7 @@ class ScrapifyAdminApiClient {
   }
 
   async getAuctionParsedItems(auctionCode: string, params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/auctions/${auctionCode}/parsed-items${query ? `?${query}` : ""}`);
   }
 
@@ -948,7 +974,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Admin: Terms & Conditions ---------------- */
   async getTermsConditions(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/admin/terms-conditions${query ? `?${query}` : ""}`);
   }
   async getTermsCondition(id: number) {
@@ -970,12 +996,12 @@ class ScrapifyAdminApiClient {
   }
 
   async getFulfilments(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/admin/fulfilments${query ? `?${query}` : ""}`);
   }
 
   async getOrgUsers(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/admin/organisation/users${query ? `?${query}` : ""}`);
   }
 
@@ -1035,7 +1061,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Notifications ---------------- */
   async getNotifications(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/admin/notifications${query ? `?${query}` : ""}`);
   }
 
@@ -1053,7 +1079,7 @@ class ScrapifyAdminApiClient {
   }
 
   async getReportAuctions(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/reports/auctions${query ? `?${query}` : ""}`);
   }
 
@@ -1070,7 +1096,7 @@ class ScrapifyAdminApiClient {
   }
 
   async getAuditLogs(params: Record<string, any> = {}) {
-    const query = new URLSearchParams(params).toString();
+    const query = toQueryString(params);
     return this.request<any>(`/audit-logs${query ? `?${query}` : ""}`);
   }
 }
