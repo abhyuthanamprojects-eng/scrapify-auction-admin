@@ -22,7 +22,7 @@ import { initBrowserSecurity } from "@/lib/browser-security";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
@@ -38,7 +38,7 @@ function NotFoundComponent() {
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -63,7 +63,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
     normalizedError.message.includes("Network error") || normalizedError.message.includes("Failed to fetch");
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         {isForbidden ? (
           <>
@@ -115,7 +115,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
           </a>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -139,7 +139,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
       { name: "robots", content: "noindex, nofollow" },
     ],
     links: [
@@ -217,9 +216,9 @@ function RootComponent() {
     }
     return (
       <QueryClientProvider client={queryClient}>
-        <div className="min-h-screen w-full bg-background">
+        <main id="main-content" className="min-h-screen w-full bg-background">
           <Outlet />
-        </div>
+        </main>
       </QueryClientProvider>
     );
   }
@@ -254,9 +253,9 @@ function RootComponent() {
   if (isLiveControlRoom) {
     return (
       <QueryClientProvider client={queryClient}>
-        <div className="h-dvh w-full overflow-hidden bg-[#08111f]">
+        <main id="main-content" className="h-dvh w-full overflow-hidden bg-[#08111f]">
           <Outlet />
-        </div>
+        </main>
       </QueryClientProvider>
     );
   }
@@ -281,7 +280,7 @@ function RootComponent() {
         )}
         <div className="flex-1 flex flex-col min-w-0 h-dvh overflow-y-auto">
           <AdminTopbar onOpenMobileNav={() => setMobileOpen(true)} showMobileTrigger={isMobile} />
-          <main className="flex-1 bg-white p-6">
+          <main id="main-content" className="flex-1 bg-white p-6">
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </main>
