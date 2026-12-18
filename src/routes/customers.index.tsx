@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/admin/page-header";
 import {
@@ -10,9 +10,12 @@ import {
   type Column,
 } from "@/components/ops/ops-ui";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useVendors, type Vendor } from "@/lib/vendors-store";
 import { RefreshCw, Search, UserPlus } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { adminApi } from "@/lib/api-client";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/customers/")({
   head: () => ({ meta: [{ title: "Customers — Scrapify Operations Console" }] }),
@@ -21,6 +24,67 @@ export const Route = createFileRoute("/customers/")({
 
 const TABS = ["All", "Approved", "Pending", "Rejected", "Suspended"] as const;
 type Tab = (typeof TABS)[number];
+
+function SellerOrganisationLink() {
+  const [sellers, setSellers] = useState<any[]>([]);
+  const [organisations, setOrganisations] = useState<any[]>([]);
+  const [seller, setSeller] = useState("");
+  const [organisation, setOrganisation] = useState("");
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const load = async (term = "") => {
+    setError("");
+    try {
+      const [users, orgs] = await Promise.all([
+        adminApi.getOrgUsers({ role: "seller", search: term, per_page: 100 }),
+        adminApi.getOrganizations({ per_page: 100 }),
+      ]);
+      setSellers(Array.isArray(users.data) ? users.data : []);
+      setOrganisations(Array.isArray(orgs.data) ? orgs.data : []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load seller accounts.");
+    }
+  };
+  useEffect(() => { void load(); }, []);
+  const save = async () => {
+    if (!seller || !organisation || busy) return;
+    setBusy(true);
+    try {
+      await adminApi.updateOrgUser(Number(seller), { organization_code: organisation });
+      toast.success("Seller organisation updated.");
+      setSeller("");
+      setOrganisation("");
+      await load(search);
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Unable to link seller.");
+    } finally { setBusy(false); }
+  };
+  return (
+    <Card>
+      <CardHeader><h2 className="font-semibold">Seller organisation links</h2></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">Select the verified organisation for the seller account. This controls which organisation events the seller can see.</p>
+        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void load(search); }}>
+          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search seller name or email" />
+          <Button type="submit" variant="outline">Search</Button>
+        </form>
+        <div className="flex flex-wrap gap-2">
+          <select className="rounded border bg-background p-2 text-sm" value={seller} onChange={(event) => { setSeller(event.target.value); setOrganisation(""); }} aria-label="Seller account">
+            <option value="">Select seller</option>
+            {sellers.map((user) => <option key={user.database_id} value={user.database_id}>{user.name} · {user.email} · {user.organization?.company_name || "Unlinked"}</option>)}
+          </select>
+          <select className="rounded border bg-background p-2 text-sm" value={organisation} onChange={(event) => setOrganisation(event.target.value)} aria-label="Organisation">
+            <option value="">Select organisation</option>
+            {organisations.map((org) => <option key={org.code} value={org.code}>{org.company_name} · {org.code}</option>)}
+          </select>
+          <Button disabled={!seller || !organisation || busy} onClick={() => void save()}>Save link</Button>
+        </div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      </CardContent>
+    </Card>
+  );
+}
 
 function CustomersIndex() {
   const navigate = useNavigate();
@@ -145,6 +209,7 @@ function CustomersIndex() {
 
   return (
     <div className="space-y-5">
+      <SellerOrganisationLink />
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <PageHeader
           title="Customers & Vendors"
