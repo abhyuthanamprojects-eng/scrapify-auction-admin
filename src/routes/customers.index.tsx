@@ -51,10 +51,11 @@ function SellerOrganisationLink() {
     if (!seller || !organisation || busy) return;
     setBusy(true);
     try {
-      await adminApi.updateOrgUser(Number(seller), { organization_code: organisation });
+      const response = await adminApi.updateOrgUser(Number(seller), { organization_code: organisation });
+      if (response?.data?.organization?.id !== organisation) {
+        throw new Error("The server did not confirm the selected organisation. Reload and check the link.");
+      }
       toast.success("Seller organisation updated.");
-      setSeller("");
-      setOrganisation("");
       await load(search);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Unable to link seller.");
@@ -72,7 +73,7 @@ function SellerOrganisationLink() {
         <div className="flex flex-wrap gap-2">
           <select className="rounded border bg-background p-2 text-sm" value={seller} onChange={(event) => { setSeller(event.target.value); setOrganisation(""); }} aria-label="Seller account">
             <option value="">Select seller</option>
-            {sellers.map((user) => <option key={user.database_id} value={user.database_id}>{user.name} · {user.email} · {user.organization?.company_name || "Unlinked"}</option>)}
+            {sellers.map((user) => <option key={user.database_id} value={user.database_id}>{user.name} · {user.email} · {user.organization?.company_name ? `${user.organization.company_name} (${user.organization.id})` : "Unlinked"}</option>)}
           </select>
           <select className="rounded border bg-background p-2 text-sm" value={organisation} onChange={(event) => setOrganisation(event.target.value)} aria-label="Organisation">
             <option value="">Select organisation</option>
@@ -80,6 +81,7 @@ function SellerOrganisationLink() {
           </select>
           <Button disabled={!seller || !organisation || busy} onClick={() => void save()}>Save link</Button>
         </div>
+        {seller && <p className="text-sm text-muted-foreground">Current link: {sellers.find((user) => String(user.database_id) === seller)?.organization?.id || "Unlinked"}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </CardContent>
     </Card>
