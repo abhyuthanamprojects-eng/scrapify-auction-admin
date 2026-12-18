@@ -44,17 +44,56 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+function applySecurityHeaders(headers: Headers): void {
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Strict-Transport-Security", "max-age=31536000");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  headers.set(
+    "Content-Security-Policy",
+    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests;",
+  );
+  if (!headers.has("Cache-Control")) {
+    headers.set("Cache-Control", "private, no-store");
+  }
+}
+
+function finalizeAdminResponse(response: Response): Response {
+  const headers = new Headers(response.headers);
+  applySecurityHeaders(headers);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const reqUrl = new URL(request.url);
+      if (
+        reqUrl.protocol === "http:" &&
+        reqUrl.hostname !== "localhost" &&
+        reqUrl.hostname !== "127.0.0.1"
+      ) {
+        reqUrl.protocol = "https:";
+        const redirectHeaders = new Headers({ Location: reqUrl.toString() });
+        applySecurityHeaders(redirectHeaders);
+        return new Response(null, { status: 301, headers: redirectHeaders });
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const normalized = await normalizeCatastrophicSsrResponse(response);
+      return finalizeAdminResponse(normalized);
     } catch (error) {
       console.error(error);
+      const errHeaders = new Headers({ "content-type": "text/html; charset=utf-8" });
+      applySecurityHeaders(errHeaders);
       return new Response(renderErrorPage(), {
         status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
+        headers: errHeaders,
       });
     }
   },
