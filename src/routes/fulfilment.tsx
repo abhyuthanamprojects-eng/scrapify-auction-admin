@@ -7,6 +7,7 @@ import { ChipTabs, DataTable, DetailDrawer, Field, FieldGrid, Section, StatCard,
 import { adminApi } from "@/lib/api-client";
 import { useRole } from "@/hooks/use-role";
 import { roleCan } from "@/lib/ops/roles";
+import { ClaimEditor, type ClaimEditorMode } from "@/components/admin/claim-editor";
 
 export const Route = createFileRoute("/fulfilment")({
   head: () => ({
@@ -53,6 +54,7 @@ type DisputeTimeline = { at: string; who: string; note: string };
 
 type Dispute = {
   id: string;
+  title: string;
   eventId: string;
   customerName: string;
   vendorName: string;
@@ -65,6 +67,7 @@ type Dispute = {
   severity: string;
   financialAction: string;
   financialStatus: string;
+  financialAmount: number | null;
   timeline: DisputeTimeline[];
 };
 
@@ -95,6 +98,7 @@ function mapOrder(raw: any): Order {
 function mapDispute(raw: any): Dispute {
   return {
     id: String(raw.code ?? raw.id ?? ""),
+    title: raw.title ?? "",
     eventId: raw.auction_id ?? raw.event_id ?? raw.eventId ?? "",
     customerName: raw.customer_name ?? raw.customerName ?? raw.raised_by?.name ?? "",
     vendorName: raw.vendor_name ?? raw.vendorName ?? raw.vendor?.company_name ?? "",
@@ -107,8 +111,9 @@ function mapDispute(raw: any): Dispute {
     severity: raw.severity ?? raw.priority ?? "Medium",
     financialAction: raw.financial_action ?? "",
     financialStatus: raw.financial_status ?? "not_requested",
+    financialAmount: raw.financial_amount == null ? null : Number(raw.financial_amount),
     timeline: Array.isArray(raw.timeline)
-      ? raw.timeline.map((t: any) => ({ at: t.at ?? t.created_at ?? "", who: t.who ?? t.actor ?? "", note: t.note ?? t.message ?? "" }))
+      ? raw.timeline.map((t: any) => ({ at: t.at ?? t.created_at ?? "", who: t.who ?? t.actor ?? t.author_name ?? "", note: t.note ?? t.message ?? "" }))
       : [],
   };
 }
@@ -129,6 +134,7 @@ function Fulfilment() {
   const [claimTargetStatus, setClaimTargetStatus] = useState("under_review");
   const [claimSaving, setClaimSaving] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
+  const [editorMode, setEditorMode] = useState<ClaimEditorMode | null>(null);
 
   const canClaims = roleCan(role, "act.claims");
   const canClaimDecision = roleCan(role, "act.claimsDecision");
@@ -281,9 +287,11 @@ function Fulfilment() {
 
   return (
     <>
+      {editorMode && <ClaimEditor mode={editorMode} claim={editorMode === "create" ? null : dispute} onClose={() => setEditorMode(null)} onSaved={() => { setDispute(null); void fetchData(); toast.success("Claim change recorded and audited"); }} />}
       <PageHeader
         title="Fulfilment & Disputes"
         description="What happens after the hammer falls: pickup and delivery execution, acceptance, quantity variance, SLA breaches and dispute resolution."
+        actions={canClaims ? <Button onClick={() => setEditorMode("create")}>Create claim</Button> : undefined}
       />
 
       {partialError && (
@@ -359,6 +367,9 @@ function Fulfilment() {
         subtitle={dispute ? `${dispute.customerName} vs ${dispute.vendorName}` : undefined}
         footer={
           <div className="flex flex-wrap justify-end gap-2">
+            {dispute && canClaims && !["closed", "revoked"].includes(dispute.stage.toLowerCase()) && <Button variant="outline" onClick={() => setEditorMode("edit")}>Update claim</Button>}
+            {dispute && canClaims && ["new", "acknowledged", "assigned", "under_review", "decision_pending", "reopened"].includes(dispute.stage.toLowerCase()) && <Button variant="outline" onClick={() => setEditorMode("assign")}>Assign</Button>}
+            {dispute && canClaims && dispute.stage.toLowerCase() === "approved" && dispute.financialStatus !== "approved" && <Button variant="outline" onClick={() => setEditorMode("financial")}>Request financial action</Button>}
             {dispute && canClaims && dispute.stage.toLowerCase() === "new" && (
               <Button variant="outline" onClick={() => openClaimAction("acknowledge")}>Acknowledge</Button>
             )}
@@ -394,6 +405,7 @@ function Fulfilment() {
               <Field label="Raised" value={fmtDate(dispute.raisedAt)} />
               <Field label="Financial action" value={dispute.financialAction || "None requested"} />
               <Field label="Financial status" value={<StatusPill value={dispute.financialStatus} />} />
+              <Field label="Financial amount" value={dispute.financialAmount === null ? "Not specified" : fmtMoney(dispute.financialAmount)} />
             </FieldGrid>
             <Section title="Issue">
               <p className="text-sm text-muted-foreground">{dispute.issue}</p>

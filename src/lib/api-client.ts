@@ -595,6 +595,26 @@ class ScrapifyAdminApiClient {
     });
   }
 
+  async createDispute(data: Record<string, unknown>) {
+    return this.request<ApiResponse<any>>("/disputes", { method: "POST", body: JSON.stringify(data) });
+  }
+
+  async getClaimAssignees() {
+    return this.request<ApiResponse<Array<{ id: number; name: string; role: string }>>>("/disputes/assignees");
+  }
+
+  async assignDispute(code: string, assigned_investigator_id: number, reason: string) {
+    return this.request<ApiResponse<any>>(`/disputes/${encodeURIComponent(code)}/assign`, {
+      method: "POST", body: JSON.stringify({ assigned_investigator_id, reason }),
+    });
+  }
+
+  async requestClaimFinancialAction(code: string, data: Record<string, unknown>) {
+    return this.request<ApiResponse<any>>(`/disputes/${encodeURIComponent(code)}/financial-action`, {
+      method: "POST", body: JSON.stringify(data),
+    });
+  }
+
   async decideDisputeFinancialAction(
     code: string,
     decision: "approved" | "rejected",

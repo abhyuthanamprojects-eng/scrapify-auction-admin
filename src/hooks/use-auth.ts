@@ -47,6 +47,7 @@ function clearStoredSession() {
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem("admin.role.v2");
   adminApi.setToken(null);
+  validatedToken = null;
 }
 
 const API_ROLE_TO_STAFF_ROLE: Record<string, AdminRole> = {
@@ -110,6 +111,8 @@ let sharedAuthSnapshot: AuthSnapshot = {
 };
 const authListeners = new Set<(snapshot: AuthSnapshot) => void>();
 let inflightMePromise: Promise<void> | null = null;
+let inflightToken: string | null = null;
+let validatedToken: string | null = null;
 
 function publishAuthSnapshot(next: AuthSnapshot) {
   sharedAuthSnapshot = next;
@@ -126,7 +129,7 @@ function hydrateAuthFromSession(): AuthSnapshot {
   return {
     user: storedUser,
     token: storedToken,
-    authStatus: "authenticated",
+    authStatus: storedUser ? "authenticated" : "checking",
   };
 }
 
@@ -154,15 +157,18 @@ export function useAuth() {
 
     adminApi.setToken(initial.token);
 
-    if (!startedRef.current && !inflightMePromise) {
+    if (!startedRef.current && validatedToken !== initial.token && (!inflightMePromise || inflightToken !== initial.token)) {
       startedRef.current = true;
       const activeToken = initial.token;
+      inflightToken = activeToken;
       inflightMePromise = adminApi
         .me()
         .then((res: any) => {
+          if (getStoredToken() !== activeToken) return;
           const apiUser = res.user ?? res.data?.user ?? res.data ?? res;
           const validatedUser = mapApiUserToStaff(apiUser);
           setStoredSession(validatedUser, activeToken);
+          validatedToken = activeToken;
           window.dispatchEvent(new CustomEvent("admin:role"));
           publishAuthSnapshot({
             user: validatedUser,
@@ -171,6 +177,7 @@ export function useAuth() {
           });
         })
         .catch((cause) => {
+          if (getStoredToken() !== activeToken) return;
           if (cause instanceof ApiUnauthorizedError || cause instanceof ApiForbiddenError) {
             clearStoredSession();
             publishAuthSnapshot({ user: null, token: null, authStatus: "unauthenticated" });
@@ -180,11 +187,14 @@ export function useAuth() {
           publishAuthSnapshot({
             user: cached,
             token: activeToken,
-            authStatus: "authenticated",
+            authStatus: cached ? "authenticated" : "checking",
           });
         })
         .finally(() => {
-          inflightMePromise = null;
+          if (inflightToken === activeToken) {
+            inflightMePromise = null;
+            inflightToken = null;
+          }
         });
     }
 
@@ -204,6 +214,7 @@ export function useAuth() {
 
     const staffUser = mapApiUserToStaff(apiUser);
     setStoredSession(staffUser, apiToken);
+    validatedToken = apiToken;
     window.dispatchEvent(new CustomEvent("admin:role"));
     publishAuthSnapshot({ user: staffUser, token: apiToken, authStatus: "authenticated" });
     toast.success(`Welcome back, ${staffUser.name}! Signed in as ${staffUser.role}.`);

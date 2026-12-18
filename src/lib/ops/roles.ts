@@ -140,6 +140,6 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
   "Customer Success": ["view.operations", "view.fulfilment", "view.customers", "view.vendors", "view.system"],
 };
 
-export function roleCan(role: AdminRole, permission: Permission) {
-  return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
+export function roleCan(role: AdminRole | null, permission: Permission) {
+  return role ? ROLE_PERMISSIONS[role]?.includes(permission) ?? false : false;
 }
