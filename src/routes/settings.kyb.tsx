@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/settings/kyb")({
+  head: () => ({ meta: [{ title: "Business Verification Settings — Scrapify Operations Console" }] }),
   component: KybSettingsPage,
 });
 

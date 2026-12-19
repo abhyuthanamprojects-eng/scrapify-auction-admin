@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/settings/security")({
+  head: () => ({ meta: [{ title: "Security Settings — Scrapify Operations Console" }] }),
   component: SecuritySettingsPage,
 });
 

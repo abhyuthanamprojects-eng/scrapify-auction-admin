@@ -9,6 +9,7 @@ import { auctionStatusTone, formatInr, useAuctionsState } from "@/lib/auctions-s
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/auctions/publish")({
+  head: () => ({ meta: [{ title: "Publish Auction — Scrapify Operations Console" }] }),
   component: PublishScreen,
 });
 

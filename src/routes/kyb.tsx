@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { adminApi } from "@/lib/api-client";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/kyb")({ component: KybPage });
+export const Route = createFileRoute("/kyb")({
+  head: () => ({ meta: [{ title: "Business Verification — Scrapify Operations Console" }] }), component: KybPage });
 
 function KybPage() {
   const [rows, setRows] = useState<any[]>([]);

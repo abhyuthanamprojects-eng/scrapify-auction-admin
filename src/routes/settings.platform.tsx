@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/settings/platform")({
+  head: () => ({ meta: [{ title: "Platform Settings — Scrapify Operations Console" }] }),
   component: PlatformSettingsPage,
 });
 

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/settings/mobile")({
+  head: () => ({ meta: [{ title: "Mobile Configuration — Scrapify Operations Console" }] }),
   component: MobileConfigPage,
 });
 
