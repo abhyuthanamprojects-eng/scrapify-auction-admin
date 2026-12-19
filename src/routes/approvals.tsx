@@ -6,7 +6,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ChipTabs, DataTable, DetailDrawer, Field, FieldGrid, StatCard, StatusPill, type Column } from "@/components/ops/ops-ui";
 import { ageLabel, fmtDate, fmtMoney } from "@/lib/ops/data";
-import { useVendors } from "@/lib/vendors-store";
 import { useRole } from "@/hooks/use-role";
 import { roleCan } from "@/lib/ops/roles";
 import { adminApi } from "@/lib/api-client";
@@ -67,7 +66,9 @@ function Approvals() {
   const [tab, setTab] = useState<Tab>("Event Publishing");
   const [selected, setSelected] = useState<Row | null>(null);
   const [reason, setReason] = useState("");
-  const { vendors: apiVendors, loading: vendorsLoading } = useVendors();
+  const [kybRows, setKybRows] = useState<any[]>([]);
+  const [kybError, setKybError] = useState<string | null>(null);
+  const [vendorsLoading, setVendorsLoading] = useState(true);
   const { auctions, loading: auctionsLoading, refetch: refetchAuctions } = useAuctionsState();
   const [apiApprovalRows, setApiApprovalRows] = useState<any[]>([]);
   const [approvalsLoading, setApprovalsLoading] = useState(true);
@@ -79,8 +80,28 @@ function Approvals() {
 
   const pendingEventCount = auctions.filter((a) => ["Pending Approval", "Sent Back"].includes(a.status)).length;
   const pendingAwardCount = apiApprovalRows.filter((row) => approvalBucket(row) === "award").length;
-  const pendingVendorCount = apiVendors.filter((v) => v.status === "Pending").length;
+  const pendingVendorCount = kybRows.length;
   const pendingFinanceCount = apiApprovalRows.filter((row) => approvalBucket(row) === "finance").length;
+
+  async function loadKyb() {
+    const rows: any[] = [];
+    let page = 1;
+    let lastPage = 1;
+    do {
+      const response = await adminApi.getKyb({ pending: 1, per_page: 100, page });
+      const payload = response.data;
+      rows.push(...(Array.isArray(payload) ? payload : payload?.data ?? []));
+      lastPage = Number(payload?.last_page ?? 1);
+      page++;
+    } while (page <= lastPage);
+    setKybRows(rows);
+    setKybError(null);
+  }
+
+  useEffect(() => {
+    void loadKyb().catch((error) => setKybError(error instanceof Error ? error.message : "Unable to load KYB queue"))
+      .finally(() => setVendorsLoading(false));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -150,14 +171,12 @@ function Approvals() {
           eventId: approval.auction_code ?? approval.event_id ?? approval.auction?.code,
         }));
     if (tab === "Vendor KYB")
-      return apiVendors
-        .filter((v) => v.status === "Pending")
-        .map((v) => ({
-          id: v.id,
-          title: v.companyName,
-          context: `${v.location} · ${v.materialInterest.join(", ")} · ${v.documents.length} documents`,
+      return kybRows.map((v) => ({
+          id: String(v.id),
+          title: v.vendor?.company_name ?? v.user?.name ?? `KYB #${v.id}`,
+          context: `${v.gstin ?? "GSTIN pending"} · ${v.overall_kyb_status}`,
           amount: 0,
-          raisedAt: v.createdAt,
+          raisedAt: v.created_at ?? "",
           sla: 24,
           tier: "Compliance",
         }));
@@ -174,7 +193,7 @@ function Approvals() {
         tier: String(approval.tier ?? "Checker"),
         eventId: approval.auction_code ?? approval.event_id ?? approval.auction?.code,
       }));
-  }, [tab, apiVendors, auctions, apiApprovalRows]);
+  }, [tab, kybRows, auctions, apiApprovalRows]);
 
   const allowed = tab === "Vendor KYB" ? canKyb : tab === "Finance Maker-Checker" ? canFinance : canApprove;
 
@@ -201,7 +220,7 @@ function Approvals() {
 
   async function decide(kind: "Approve" | "Reject" | "Send Back") {
     if (!allowed) return toast.error(`Your role (${role}) cannot action this queue.`);
-    if (kind !== "Approve" && reason.trim().length < 8) return toast.error("A reason is mandatory for reject and send-back.");
+    if ((kind !== "Approve" || tab === "Vendor KYB") && reason.trim().length < 8) return toast.error("Enter a reason of at least 8 characters.");
 
     if ((tab === "Award Decisions" || tab === "Finance Maker-Checker") && !selected?.approvalId) {
       return toast.error("This approval row has no API approval identifier; no decision was recorded.");
@@ -213,8 +232,9 @@ function Approvals() {
         else if (kind === "Reject") await adminApi.rejectAuction(selected.eventId, reason);
         else if (kind === "Send Back") await adminApi.sendBackAuction(selected.eventId, reason);
       } else if (tab === "Vendor KYB" && selected?.id) {
-        if (kind === "Approve") await adminApi.approveVendor(selected.id);
-        else if (kind === "Reject") await adminApi.rejectVendor(selected.id, reason);
+        if (kind === "Approve") await adminApi.approveKyb(selected.id, reason.trim());
+        else if (kind === "Reject") await adminApi.rejectKyb(selected.id, reason.trim());
+        else return toast.error("Use Business Verification to request reverification.");
       } else if (selected?.approvalId) {
         const decision = kind === "Approve" ? "approved" : kind === "Reject" ? "rejected" : "escalated";
         await adminApi.decideApproval(selected.approvalId, decision, reason.trim() || undefined);
@@ -226,6 +246,7 @@ function Approvals() {
 
     toast.success(`${kind} recorded for ${selected?.id}`, { description: "Audit entry created with before/after state." });
     if (tab === "Event Publishing") await refetchAuctions();
+    if (tab === "Vendor KYB") await loadKyb().catch((error) => setKybError(String(error)));
     if (tab === "Award Decisions" || tab === "Finance Maker-Checker") {
       const response = await adminApi.getApprovals({ status: "pending" });
       setApiApprovalRows(approvalRows(response));
@@ -250,6 +271,7 @@ function Approvals() {
 
       <div className="card-premium p-4 sm:p-5">
         {approvalsError && <div className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700">Approval API unavailable: {approvalsError}</div>}
+        {kybError && <div className="mb-3 text-sm text-destructive">KYB queue unavailable: {kybError}</div>}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <ChipTabs tabs={TABS} value={tab} onChange={setTab} />
           {!allowed && <span className="text-xs text-accent">Read-only for the {role} role</span>}
@@ -264,9 +286,9 @@ function Approvals() {
         subtitle={selected?.context}
         footer={
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" onClick={() => decide("Send Back")} disabled={!allowed}>
+            {tab !== "Vendor KYB" && <Button variant="outline" onClick={() => decide("Send Back")} disabled={!allowed}>
               Send back
-            </Button>
+            </Button>}
             <Button variant="destructive" onClick={() => decide("Reject")} disabled={!allowed}>
               Reject
             </Button>
@@ -288,7 +310,7 @@ function Approvals() {
             </FieldGrid>
             <div>
               <label className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                Decision reason (mandatory for reject / send back)
+                Decision reason (mandatory for KYB and rejection)
               </label>
               <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={4} className="mt-1" />
             </div>

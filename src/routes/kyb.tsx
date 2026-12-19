@@ -36,14 +36,15 @@ function KybPage() {
     void load();
   }, []);
 
-  const act = async (kind: "approve" | "reject" | "reverify") => {
-    if (!selected || reason.trim().length < 3) {
-      toast.error("Enter an audit reason.");
+  const act = async (kind: "approve" | "reject" | "reverify" | "staging") => {
+    if (!selected || reason.trim().length < 8) {
+      toast.error("Enter an audit reason of at least 8 characters.");
       return;
     }
 
     try {
       if (kind === "approve") await adminApi.approveKyb(selected.id, reason);
+      if (kind === "staging") await adminApi.approveKyb(selected.id, reason, true);
       if (kind === "reject") await adminApi.rejectKyb(selected.id, reason);
       if (kind === "reverify") await adminApi.requestKybReverification(selected.id, reason);
       toast.success("KYB decision recorded");
@@ -171,7 +172,7 @@ function KybPage() {
                         <td className="px-4 py-4 sm:px-5">
                           <Badge
                             variant={
-                              row.overall_kyb_status === "verified" ? "default" : "secondary"
+                              row.overall_kyb_status === "VERIFIED" ? "default" : "secondary"
                             }
                           >
                             {row.overall_kyb_status ?? "pending"}
@@ -352,6 +353,11 @@ function KybPage() {
               <Button variant="outline" onClick={() => void act("reverify")}>
                 Request reverification
               </Button>
+              {selected.staging_manual_available && (
+                <Button variant="outline" onClick={() => void act("staging")}>
+                  Approve for staging tests only
+                </Button>
+              )}
             </div>
           </aside>
         )}
