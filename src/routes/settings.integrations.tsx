@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/settings/integrations")({
+  head: () => ({ meta: [{ title: "Integration Settings — Scrapify Operations Console" }] }),
   component: IntegrationsSettingsPage,
 });
 

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/settings/otp")({
+  head: () => ({ meta: [{ title: "OTP & Email Settings — Scrapify Operations Console" }] }),
   component: OtpSettingsPage,
 });
 
