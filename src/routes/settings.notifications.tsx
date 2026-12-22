@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/settings/notifications")({
+  head: () => ({ meta: [{ title: "Notification Settings — Scrapify Operations Console" }] }),
   component: NotificationsSettingsPage,
 });
 

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/settings/auctions")({
+  head: () => ({ meta: [{ title: "Auctions & EMD Settings — Scrapify Operations Console" }] }),
   component: AuctionsSettingsPage,
 });
 

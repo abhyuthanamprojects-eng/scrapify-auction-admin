@@ -8,6 +8,7 @@ import { auctionStatusTone, formatInr, useAuctionsState, type AuctionStatus } fr
 import { AuctionOverviewChart } from "@/components/admin/auction-overview-chart";
 
 export const Route = createFileRoute("/auctions/")({
+  head: () => ({ meta: [{ title: "Auctions — Scrapify Operations Console" }] }),
   component: ApprovalQueue,
 });
 
