@@ -190,7 +190,7 @@ export function RfqReviewPanel({ code }: { code: string }) {
 
         <input type="number" min="0" step="0.01" className="mt-1 block rounded-lg border bg-background p-2" value={manualValue} onChange={e => setManualValue(e.target.value)} />
 
-      </label>
+      </label>}
 
       <button type="button" className="rounded-lg border px-3 py-2 text-sm" disabled={finalizing} onClick={() => void finalize()}>{finalizing ? "Finalizing…" : "Finalize RFQ benchmark"}</button>
 
