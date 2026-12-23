@@ -366,6 +366,12 @@ class ScrapifyAdminApiClient {
   async getKybDetails(id: number | string) {
     return this.request<any>(`/admin/kyb/${id}`);
   }
+  async verifySellerGstin(id: number | string, gstin: string, reason: string) {
+    return this.request<any>(`/admin/kyb/${id}/gstin/verify`, {
+      method: "POST",
+      body: JSON.stringify({ gstin, reason }),
+    });
+  }
   async approveKyb(id: number | string, reason: string, stagingManual = false) {
     return this.request<any>(`/admin/kyb/${id}/approve`, {
       method: "POST",
