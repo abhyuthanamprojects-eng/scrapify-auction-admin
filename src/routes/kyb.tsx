@@ -253,6 +253,9 @@ function KybPage() {
                 label="GST provider"
                 value={`${selected.gstin_provider ?? "—"} · ${selected.gstin_verified_at ?? "Not verified"}`}
               />
+              {selected.last_error_code && (
+                <Detail label="Last verification error" value={selected.last_error_code} />
+              )}
               <Detail
                 label="PAN/KYC"
                 value={`${selected.pan_masked ?? "—"} · ${selected.pan_status ?? "—"}`}
