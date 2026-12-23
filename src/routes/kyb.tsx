@@ -21,6 +21,9 @@ function KybPage() {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [gstin, setGstin] = useState("");
   const [verifyingGstin, setVerifyingGstin] = useState(false);
+  const [evidence, setEvidence] = useState("");
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const [approvingGstin, setApprovingGstin] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -63,6 +66,8 @@ function KybPage() {
     setSelected(row);
     setGstin(row.gstin ?? "");
     setReason("");
+    setEvidence("");
+    setReviewConfirmed(false);
     setLoadingDetail(true);
     try {
       const response = await adminApi.getKybDetails(row.id);
@@ -73,6 +78,27 @@ function KybPage() {
       toast.error(error instanceof Error ? error.message : "Unable to load verification history");
     } finally {
       setLoadingDetail(false);
+    }
+  };
+
+  const approveSellerGstin = async () => {
+    if (!selected || reason.trim().length < 8 || evidence.trim().length < 8 || !reviewConfirmed) {
+      toast.error("Provide an audit reason, evidence reference, and confirm your review.");
+      return;
+    }
+    setApprovingGstin(true);
+    try {
+      const response = await adminApi.approveSellerGstinManually(selected.id, gstin, reason.trim(), evidence.trim());
+      setSelected((current: any) => ({ ...current, ...(response?.data ?? response) }));
+      setReason("");
+      setEvidence("");
+      setReviewConfirmed(false);
+      toast.success("Manual GST approval recorded.");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Manual GST approval failed.");
+    } finally {
+      setApprovingGstin(false);
     }
   };
 
@@ -368,7 +394,7 @@ function KybPage() {
               </div>
             )}
 
-            {selected.role_type === "seller" && selected.gstin_status !== "GSTIN_VERIFIED" && (
+            {selected.role_type === "seller" && !["GSTIN_VERIFIED", "GSTIN_MANUALLY_VERIFIED"].includes(selected.gstin_status) && (
               <div className="mt-4 grid gap-2 rounded-xl border p-4">
                 <p className="font-semibold">Verify seller GSTIN</p>
                 <p className="text-xs text-muted-foreground">Check the seller’s registered GSTIN and legal business name. Enter the audit reason below, then verify with the configured provider.</p>
@@ -383,6 +409,23 @@ function KybPage() {
                 <Button disabled={verifyingGstin || loadingDetail} onClick={() => void verifySellerGstin()}>
                   {verifyingGstin ? "Verifying…" : "Verify seller GSTIN"}
                 </Button>
+              </div>
+            )}
+            {selected.gst_manual_approval_available && (
+              <div className="mt-4 grid gap-3 rounded-xl border p-4">
+                <p className="font-semibold">Manual GST approval</p>
+                <p className="text-xs text-muted-foreground">When the provider is unavailable, check the GSTIN and legal name against official registration evidence before approving. Bank verification remains separate.</p>
+                <Input value={evidence} onChange={(event) => setEvidence(event.target.value)}
+                  placeholder="Evidence reference or official record reference" aria-label="GST evidence reference" maxLength={200} />
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" checked={reviewConfirmed} onChange={(event) => setReviewConfirmed(event.target.checked)} />
+                  I reviewed the official GST registration evidence for this seller.
+                </label>
+                <Button disabled={approvingGstin || loadingDetail || !reviewConfirmed || evidence.trim().length < 8 || reason.trim().length < 8}
+                  onClick={() => void approveSellerGstin()}>
+                  {approvingGstin ? "Approving…" : "Approve GST manually"}
+                </Button>
+                <p className="text-xs text-muted-foreground">Enter the mandatory audit reason below before approving.</p>
               </div>
             )}
             <Textarea
