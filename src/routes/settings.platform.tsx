@@ -27,7 +27,6 @@ function PlatformSettingsPage() {
   const [continuationSlotMinutes, setContinuationSlotMinutes] = useState("2");
   const [bidCutoffMs, setBidCutoffMs] = useState("500");
   const [maximumAuctionDurationMinutes, setMaximumAuctionDurationMinutes] = useState("120");
-  const [rfqRequired, setRfqRequired] = useState(false);
   const [rfqMode, setRfqMode] = useState("DOCUMENT");
   const [rfqBenchmarkStrategy, setRfqBenchmarkStrategy] = useState("HIGHEST_VALID");
   const [emdRequired, setEmdRequired] = useState(true);
@@ -53,7 +52,6 @@ function PlatformSettingsPage() {
         if (config?.continuation_slot_minutes !== undefined) setContinuationSlotMinutes(String(config.continuation_slot_minutes));
         if (config?.bid_cutoff_ms !== undefined) setBidCutoffMs(String(config.bid_cutoff_ms));
         if (config?.maximum_auction_duration_minutes !== undefined) setMaximumAuctionDurationMinutes(String(config.maximum_auction_duration_minutes));
-        if (config?.rfq_required !== undefined) setRfqRequired(Boolean(config.rfq_required));
         if (config?.rfq_mode) setRfqMode(config.rfq_mode);
         if (config?.rfq_benchmark_strategy) setRfqBenchmarkStrategy(config.rfq_benchmark_strategy);
         if (config?.emd_required !== undefined) setEmdRequired(Boolean(config.emd_required));
@@ -92,7 +90,7 @@ function PlatformSettingsPage() {
         continuation_slot_minutes: Number(continuationSlotMinutes),
         bid_cutoff_ms: Number(bidCutoffMs),
         maximum_auction_duration_minutes: Number(maximumAuctionDurationMinutes),
-        rfq_required: rfqRequired,
+        rfq_required: true,
         rfq_mode: rfqMode,
         rfq_benchmark_strategy: rfqBenchmarkStrategy,
         emd_required: emdRequired,
@@ -217,8 +215,8 @@ function PlatformSettingsPage() {
             </select>
           </div>
           <div className="flex items-center justify-between">
-            <Label className="text-xs font-medium">RFQ Required</Label>
-            <Switch checked={rfqRequired} onCheckedChange={setRfqRequired} />
+            <Label className="text-xs font-medium">Buyer RFQ approval required</Label>
+            <span className="text-xs text-muted-foreground">Always enabled</span>
           </div>
           <div className="flex items-center justify-between">
             <Label className="text-xs font-medium">EMD Required</Label>
