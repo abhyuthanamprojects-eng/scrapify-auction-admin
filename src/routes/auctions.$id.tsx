@@ -1,3 +1,4 @@
+import { RfqReviewPanel } from "@/components/rfq-review-panel";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, MessageSquare, X, Trash2, MapPin, Calendar, Phone, Mail, User, FileText, Image as ImageIcon, FileSpreadsheet, Download, ChevronDown, ChevronUp, Loader2, Eye, FileCheck, AlertTriangle } from "lucide-react";
@@ -295,6 +296,8 @@ function AuctionReview() {
               <Info label="Starting Price" value={formatInr(a.startingPriceInr)} />
             </div>
           </div>
+
+          <RfqReviewPanel code={a.id} />
 
           <Section title="Location Trail">
             <p className="text-sm text-muted-foreground">

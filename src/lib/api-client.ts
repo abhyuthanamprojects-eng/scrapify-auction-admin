@@ -1,3 +1,15 @@
+export interface RfqSubmission {
+  id: number;
+  version: number;
+  status: string;
+  company_name: string | null;
+  normalized_amount: string | number | null;
+  verified_rfq_value: string | number | null;
+  review_reason: string | null;
+  validation_warnings: string[] | null;
+  submitted_at: string | null;
+}
+
 // Scrapify Auctions Admin Unified API Client
 // Connects Super Admin & Operations Console directly to Laravel REST API (/api/v1)
 
@@ -438,6 +450,24 @@ class ScrapifyAdminApiClient {
   async getAuctions(params: Record<string, any> = {}) {
     const query = toQueryString(params);
     return this.request<any>(`/auctions${query ? `?${query}` : ""}`);
+  }
+
+  async getRfqSubmissions(code: string) {
+    return this.request<{ data: RfqSubmission[]; meta?: { benchmark_finalized: boolean; benchmark_strategy: string } | null }>(`/auctions/${encodeURIComponent(code)}/rfq-submissions`);
+  }
+
+  async downloadRfq(code: string, id: number) {
+    return this.requestBlob(`/auctions/${encodeURIComponent(code)}/rfq-submissions/${id}/download`, "RFQ download failed.");
+  }
+
+  async finalizeRfqBenchmark(code: string, value?: number) {
+    return this.request(`/auctions/${encodeURIComponent(code)}/rfq/benchmark/finalize`, {
+      method: "POST", body: JSON.stringify(value === undefined ? {} : { value }),
+    });
+  }
+
+  async reviewRfq(code: string, id: number, data: { action: string; reason?: string; corrected_amount?: number }) {
+    return this.request<{ data: RfqSubmission }>(`/auctions/${encodeURIComponent(code)}/rfq-submissions/${id}/review`, { method: "POST", body: JSON.stringify(data) });
   }
 
   async getAuction(code: string) {

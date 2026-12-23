@@ -1,3 +1,4 @@
+import { RfqReviewPanel } from "@/components/rfq-review-panel";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/admin/page-header";
@@ -813,6 +814,8 @@ function EventWorkspace() {
           />
         </Section>
       )}
+
+      {tab === "Qualification" && <RfqReviewPanel key={event.id} code={event.id} />}
 
       {(tab === "Participants" || tab === "Qualification") && (
         <Section
