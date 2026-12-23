@@ -372,6 +372,12 @@ class ScrapifyAdminApiClient {
       body: JSON.stringify({ gstin, reason }),
     });
   }
+  async approveSellerGstinManually(id: number | string, gstin: string, reason: string, evidence: string) {
+    return this.request<any>(`/admin/kyb/${id}/gstin/manual-approve`, {
+      method: "POST",
+      body: JSON.stringify({ gstin, reason, evidence_reference: evidence, review_confirmed: true }),
+    });
+  }
   async approveKyb(id: number | string, reason: string, stagingManual = false) {
     return this.request<any>(`/admin/kyb/${id}/approve`, {
       method: "POST",
