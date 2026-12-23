@@ -19,6 +19,8 @@ function KybPage() {
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [gstin, setGstin] = useState("");
+  const [verifyingGstin, setVerifyingGstin] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -59,15 +61,42 @@ function KybPage() {
 
   const selectRecord = async (row: any) => {
     setSelected(row);
+    setGstin(row.gstin ?? "");
     setReason("");
     setLoadingDetail(true);
     try {
       const response = await adminApi.getKybDetails(row.id);
-      setSelected(response?.data ?? response);
+      const detail = response?.data ?? response;
+      setSelected(detail);
+      setGstin(detail.gstin ?? "");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to load verification history");
     } finally {
       setLoadingDetail(false);
+    }
+  };
+
+  const verifySellerGstin = async () => {
+    if (!selected || reason.trim().length < 8 || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) {
+      toast.error("Enter a valid GSTIN and an audit reason of at least 8 characters.");
+      return;
+    }
+    setVerifyingGstin(true);
+    try {
+      const response = await adminApi.verifySellerGstin(selected.id, gstin, reason.trim());
+      const result = response?.data ?? response;
+      if (result.gstin_status === "GSTIN_VERIFIED") {
+        toast.success("Seller GSTIN verified.");
+      } else {
+        toast.error(`GSTIN verification returned ${result.gstin_status ?? "an unknown status"}.`);
+      }
+      setSelected((current: any) => ({ ...current, ...result }));
+      setReason("");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "GSTIN verification failed.");
+    } finally {
+      setVerifyingGstin(false);
     }
   };
 
@@ -336,6 +365,23 @@ function KybPage() {
               </div>
             )}
 
+            {selected.role_type === "seller" && selected.gstin_status !== "GSTIN_VERIFIED" && (
+              <div className="mt-4 grid gap-2 rounded-xl border p-4">
+                <p className="font-semibold">Verify seller GSTIN</p>
+                <p className="text-xs text-muted-foreground">Check the seller’s registered GSTIN and legal business name. Enter the audit reason below, then verify with the configured provider.</p>
+                <Input
+                  value={gstin}
+                  onChange={(event) => setGstin(event.target.value.toUpperCase().replace(/\s/g, ""))}
+                  maxLength={15}
+                  readOnly={Boolean(selected.gstin)}
+                  placeholder="15-character GSTIN"
+                  aria-label="Seller GSTIN"
+                />
+                <Button disabled={verifyingGstin || loadingDetail} onClick={() => void verifySellerGstin()}>
+                  {verifyingGstin ? "Verifying…" : "Verify seller GSTIN"}
+                </Button>
+              </div>
+            )}
             <Textarea
               className="mt-4 min-h-24"
               value={reason}
