@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -79,7 +80,7 @@ const initialForm: FormState = {
 
 type CategoryOption = { id: number; name: string; slug: string; children?: CategoryOption[] };
 
-function responseRows(value: any, keys: string[] = []): any[] {
+function responseRows(value: ApiRecord, keys: string[] = []): ApiRecord[] {
   if (Array.isArray(value)) return value;
   const payload = value?.data ?? value;
   if (Array.isArray(payload)) return payload;
@@ -110,7 +111,7 @@ function NewAuction() {
     adminApi
       .getCategories()
       .then((res) => {
-        setCategories(responseRows(res, ["categories", "items"]));
+        setCategories(responseRows(res, ["categories", "items"]) as CategoryOption[]);
       })
       .catch(() => {});
   }, []);
@@ -122,7 +123,7 @@ function NewAuction() {
         const rows = responseRows(response, ["vendors", "items"]);
         setClients(
           rows
-            .map((row: any): Client => ({
+            .map((row: ApiRecord): Client => ({
               code: String(row.code ?? row.id ?? ""),
               name:
                 row.company_name ??
@@ -182,7 +183,11 @@ function NewAuction() {
       toast.error("Quantity must be greater than zero.");
       return;
     }
-    if (![reservePrice, startingPrice, bidIncrement].every((value) => Number.isFinite(value) && value >= 0)) {
+    if (
+      ![reservePrice, startingPrice, bidIncrement].every(
+        (value) => Number.isFinite(value) && value >= 0,
+      )
+    ) {
       toast.error("Prices and bid increment must be valid non-negative numbers.");
       return;
     }
@@ -190,15 +195,28 @@ function NewAuction() {
       toast.error("EMD amount must be a valid non-negative number.");
       return;
     }
-    if (!Number.isInteger(maximumDurationMinutes) || maximumDurationMinutes < 1 || maximumDurationMinutes > 120) {
+    if (
+      !Number.isInteger(maximumDurationMinutes) ||
+      maximumDurationMinutes < 1 ||
+      maximumDurationMinutes > 120
+    ) {
       toast.error("Maximum auction duration cannot exceed 120 minutes.");
       return;
     }
-    if (!Number.isInteger(initialSlotMinutes) || !Number.isInteger(continuationSlotMinutes) || initialSlotMinutes <= 0 || continuationSlotMinutes <= 0) {
+    if (
+      !Number.isInteger(initialSlotMinutes) ||
+      !Number.isInteger(continuationSlotMinutes) ||
+      initialSlotMinutes <= 0 ||
+      continuationSlotMinutes <= 0
+    ) {
       toast.error("Slot durations must be greater than zero.");
       return;
     }
-    if (Number.isNaN(scheduleStart.getTime()) || !scheduleEnd || Number.isNaN(scheduleEnd.getTime())) {
+    if (
+      Number.isNaN(scheduleStart.getTime()) ||
+      !scheduleEnd ||
+      Number.isNaN(scheduleEnd.getTime())
+    ) {
       toast.error("Please choose valid auction start and end schedule dates.");
       return;
     }
@@ -210,7 +228,10 @@ function NewAuction() {
       toast.error("Auction end must be strictly after the start time.");
       return;
     }
-    if (scheduleEnd && scheduleEnd.getTime() - scheduleStart.getTime() > maximumDurationMinutes * 60_000) {
+    if (
+      scheduleEnd &&
+      scheduleEnd.getTime() - scheduleStart.getTime() > maximumDurationMinutes * 60_000
+    ) {
       toast.error("The selected auction window cannot exceed the maximum duration.");
       return;
     }
@@ -260,8 +281,11 @@ function NewAuction() {
         schedule_start: scheduleStart.toISOString(),
         schedule_end: scheduleEnd?.toISOString(),
       });
-      const created = response?.data?.auction ?? response?.data?.data?.auction ?? response?.data ?? response;
-      createdCode = String(created?.code ?? created?.auction_code ?? created?.reference ?? created?.id ?? "");
+      const created =
+        response?.data?.auction ?? response?.data?.data?.auction ?? response?.data ?? response;
+      createdCode = String(
+        created?.code ?? created?.auction_code ?? created?.reference ?? created?.id ?? "",
+      );
       if (!createdCode) {
         throw new Error("The API did not return the created auction code.");
       }
@@ -292,8 +316,10 @@ function NewAuction() {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to create the auction.";
       if (createdCode) {
-        toast.error(`Auction ${createdCode} was created as a draft, but setup is incomplete: ${message}`);
-        navigate({ to: "/auctions/$id", params: { id: createdCode }});
+        toast.error(
+          `Auction ${createdCode} was created as a draft, but setup is incomplete: ${message}`,
+        );
+        navigate({ to: "/auctions/$id", params: { id: createdCode } });
       } else {
         toast.error(message);
       }
@@ -356,13 +382,21 @@ function NewAuction() {
             />
             <div className="space-y-2">
               <Label>Material category *</Label>
-              <Select value={form.category} onValueChange={(value) => { set("category", value); set("subcategoryId", ""); }}>
+              <Select
+                value={form.category}
+                onValueChange={(value) => {
+                  set("category", value);
+                  set("subcategoryId", "");
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                    <SelectItem key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -374,13 +408,18 @@ function NewAuction() {
               return (
                 <div className="space-y-2">
                   <Label>Subcategory</Label>
-                  <Select value={form.subcategoryId} onValueChange={(value) => set("subcategoryId", value)}>
+                  <Select
+                    value={form.subcategoryId}
+                    onValueChange={(value) => set("subcategoryId", value)}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Select subcategory" />
                     </SelectTrigger>
                     <SelectContent>
-                      {children.map((sub: any) => (
-                        <SelectItem key={sub.id} value={String(sub.id)}>{sub.name}</SelectItem>
+                      {children.map((sub: ApiRecord) => (
+                        <SelectItem key={sub.id} value={String(sub.id)}>
+                          {sub.name}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -444,7 +483,10 @@ function NewAuction() {
             {photoFiles.length > 0 && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {photoFiles.map((file, index) => (
-                  <div key={file.name + file.lastModified} className="overflow-hidden rounded-lg border bg-muted">
+                  <div
+                    key={file.name + file.lastModified}
+                    className="overflow-hidden rounded-lg border bg-muted"
+                  >
                     <img
                       src={photoPreviews[index]}
                       alt={file.name}
@@ -570,33 +612,92 @@ function NewAuction() {
             <CardTitle className="text-base">Terms & Contact</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-5 p-5 md:grid-cols-2">
-            <Field label="EMD amount (₹)" value={form.emdAmount} onChange={(v) => set("emdAmount", v)} type="number" placeholder="50000" />
-            <Field label="Payment terms" value={form.paymentTerms} onChange={(v) => set("paymentTerms", v)} placeholder="100% advance before lifting" />
-            <Field label="Lifting period" value={form.liftingPeriod} onChange={(v) => set("liftingPeriod", v)} placeholder="7" />
+            <Field
+              label="EMD amount (₹)"
+              value={form.emdAmount}
+              onChange={(v) => set("emdAmount", v)}
+              type="number"
+              placeholder="50000"
+            />
+            <Field
+              label="Payment terms"
+              value={form.paymentTerms}
+              onChange={(v) => set("paymentTerms", v)}
+              placeholder="100% advance before lifting"
+            />
+            <Field
+              label="Lifting period"
+              value={form.liftingPeriod}
+              onChange={(v) => set("liftingPeriod", v)}
+              placeholder="7"
+            />
             <div className="space-y-2">
               <Label>Lifting unit</Label>
               <Select value={form.liftingUnit} onValueChange={(v) => set("liftingUnit", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Days">Days</SelectItem>
                   <SelectItem value="Weeks">Weeks</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <Field label="Contact person" value={form.contactName} onChange={(v) => set("contactName", v)} placeholder="Name" />
-            <Field label="Contact phone" value={form.contactPhone} onChange={(v) => set("contactPhone", v)} placeholder="9876543210" />
-            <Field label="Contact email" value={form.contactEmail} onChange={(v) => set("contactEmail", v)} type="email" placeholder="contact@example.com" />
+            <Field
+              label="Contact person"
+              value={form.contactName}
+              onChange={(v) => set("contactName", v)}
+              placeholder="Name"
+            />
+            <Field
+              label="Contact phone"
+              value={form.contactPhone}
+              onChange={(v) => set("contactPhone", v)}
+              placeholder="9876543210"
+            />
+            <Field
+              label="Contact email"
+              value={form.contactEmail}
+              onChange={(v) => set("contactEmail", v)}
+              type="email"
+              placeholder="contact@example.com"
+            />
             <div className="md:col-span-2 space-y-2">
               <Label>Seller-added auction terms</Label>
-              <Textarea value={form.terms} onChange={(e) => set("terms", e.target.value)} placeholder="Add terms specific to this auction (optional)" className="min-h-20" />
+              <Textarea
+                value={form.terms}
+                onChange={(e) => set("terms", e.target.value)}
+                placeholder="Add terms specific to this auction (optional)"
+                className="min-h-20"
+              />
             </div>
             <div className="md:col-span-2 border-t border-border/70 pt-5">
               <p className="mb-4 text-sm font-semibold">Inspection</p>
               <div className="grid gap-5 md:grid-cols-2">
-                <Field label="Inspection details" value={form.inspection} onChange={(v) => set("inspection", v)} placeholder="Details" />
-                <Field label="Inspection date" value={form.inspectionDate} onChange={(v) => set("inspectionDate", v)} type="date" />
-                <Field label="Inspection time" value={form.inspectionTime} onChange={(v) => set("inspectionTime", v)} type="time" />
-                <Field label="Inspection location" value={form.inspectionLocation} onChange={(v) => set("inspectionLocation", v)} placeholder="Location" />
+                <Field
+                  label="Inspection details"
+                  value={form.inspection}
+                  onChange={(v) => set("inspection", v)}
+                  placeholder="Details"
+                />
+                <Field
+                  label="Inspection date"
+                  value={form.inspectionDate}
+                  onChange={(v) => set("inspectionDate", v)}
+                  type="date"
+                />
+                <Field
+                  label="Inspection time"
+                  value={form.inspectionTime}
+                  onChange={(v) => set("inspectionTime", v)}
+                  type="time"
+                />
+                <Field
+                  label="Inspection location"
+                  value={form.inspectionLocation}
+                  onChange={(v) => set("inspectionLocation", v)}
+                  placeholder="Location"
+                />
               </div>
             </div>
           </CardContent>

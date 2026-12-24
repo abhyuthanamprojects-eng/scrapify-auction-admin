@@ -327,7 +327,7 @@ export type Column<T> = {
   align?: "left" | "right";
 };
 
-export function DataTable<T extends { id: string }>({
+export function DataTable<T extends { id: string } | import("@/lib/api-record").ApiRecord>({
   rows: rowsProp,
   data,
   columns,
@@ -354,7 +354,7 @@ export function DataTable<T extends { id: string }>({
   pageSize?: number;
   searchPlaceholder?: string;
 }) {
-  const rows = rowsProp ?? data ?? [];
+  const rows = React.useMemo(() => rowsProp ?? data ?? [], [rowsProp, data]);
   const [q, setQ] = React.useState("");
   const [sort, setSort] = React.useState<{ key: string; dir: 1 | -1 } | null>(null);
   const [page, setPage] = React.useState(0);

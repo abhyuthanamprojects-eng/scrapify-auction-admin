@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { useEffect, useState } from "react";
 import { adminApi } from "./api-client";
 
@@ -21,7 +22,7 @@ export interface AuctionEvent {
   value: number;
 }
 
-function responseRows(payload: any): any[] {
+function responseRows(payload: ApiRecord): ApiRecord[] {
   const candidates = [
     payload,
     payload?.data,
@@ -55,17 +56,13 @@ export function useAuctionEventsState() {
     try {
       const response = await adminApi.getAuctions({ per_page: 100 });
       const auctions = responseRows(response);
-      const mapped = auctions.map((a: any) => ({
+      const mapped = auctions.map((a: ApiRecord) => ({
         id: a.code ?? String(a.id ?? ""),
         name: a.title ?? "Untitled auction",
         kind: labelValue(a.kind) || String(a.lot_type ?? ""),
         template: labelValue(a.template) || String(a.template_name ?? ""),
         customerName:
-          a.customer?.company_name ??
-          a.organization?.name ??
-          a.company ??
-          a.company_name ??
-          "",
+          a.customer?.company_name ?? a.organization?.name ?? a.company ?? a.company_name ?? "",
         category: labelValue(a.category) || String(a.category_name ?? ""),
         direction: normalizeDirection(a.direction),
         status: normalizeStatus(a.status),
@@ -115,15 +112,19 @@ function normalizeStatus(status: unknown): string {
     approved: "Approved",
     published: "Scheduled",
     scheduled: "Scheduled",
-    live: "Live", expired: "Expired", needs_action: "Needs Action",
+    live: "Live",
+    expired: "Expired",
+    needs_action: "Needs Action",
     closed: "Closed",
     cancelled: "Cancelled",
     draft: "Draft",
   };
-  return labels[value] ?? value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return (
+    labels[value] ?? value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+  );
 }
 
-function calculateRisk(auction: any): "low" | "medium" | "high" {
+function calculateRisk(auction: ApiRecord): "low" | "medium" | "high" {
   if (!auction.bids_count || auction.bids_count < 2) return "high";
   if (auction.current_price < auction.reserve_price * 0.8) return "high";
   if (auction.current_price < auction.reserve_price * 0.95) return "medium";

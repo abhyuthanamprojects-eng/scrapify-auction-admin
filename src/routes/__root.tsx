@@ -8,7 +8,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -22,7 +22,10 @@ import { initBrowserSecurity } from "@/lib/browser-security";
 
 function NotFoundComponent() {
   return (
-    <main id="main-content" className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main
+      id="main-content"
+      className="flex min-h-screen items-center justify-center bg-background px-4"
+    >
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
@@ -44,7 +47,10 @@ function NotFoundComponent() {
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   const router = useRouter();
-  const normalizedError = error instanceof Error ? error : new Error("Unexpected application error");
+  const normalizedError = useMemo(
+    () => (error instanceof Error ? error : new Error("Unexpected application error")),
+    [error],
+  );
 
   useEffect(() => {
     reportLovableError(normalizedError, { boundary: "tanstack_root_error_component" });
@@ -60,10 +66,14 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 
   const isForbidden = normalizedError instanceof ApiForbiddenError;
   const isNetworkError =
-    normalizedError.message.includes("Network error") || normalizedError.message.includes("Failed to fetch");
+    normalizedError.message.includes("Network error") ||
+    normalizedError.message.includes("Failed to fetch");
 
   return (
-    <main id="main-content" className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main
+      id="main-content"
+      className="flex min-h-screen items-center justify-center bg-background px-4"
+    >
       <div className="max-w-md text-center">
         {isForbidden ? (
           <>
@@ -263,7 +273,7 @@ function RootComponent() {
   // Authenticated — render the admin shell
   return (
     <QueryClientProvider client={queryClient}>
-    <div className="flex h-dvh w-full overflow-hidden bg-white">
+      <div className="flex h-dvh w-full overflow-hidden bg-white">
         {!isMobile && (
           <AdminSidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
         )}

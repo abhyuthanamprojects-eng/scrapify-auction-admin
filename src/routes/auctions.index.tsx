@@ -1,10 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Search, Filter, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { auctionStatusTone, formatInr, useAuctionsState, type AuctionStatus } from "@/lib/auctions-store";
+import {
+  auctionStatusTone,
+  formatInr,
+  useAuctionsState,
+  type AuctionStatus,
+} from "@/lib/auctions-store";
 import { AuctionOverviewChart } from "@/components/admin/auction-overview-chart";
 
 export const Route = createFileRoute("/auctions/")({
@@ -25,7 +36,10 @@ function ApprovalQueue() {
     if (q.trim()) {
       const t = q.toLowerCase();
       list = list.filter(
-        (a) => a.id.toLowerCase().includes(t) || a.company.toLowerCase().includes(t) || a.title.toLowerCase().includes(t),
+        (a) =>
+          a.id.toLowerCase().includes(t) ||
+          a.company.toLowerCase().includes(t) ||
+          a.title.toLowerCase().includes(t),
       );
     }
     return list;
@@ -38,7 +52,9 @@ function ApprovalQueue() {
       {error && (
         <div className="card-premium mb-4 flex items-center justify-between gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-800">
           <span>Unable to load the approval queue: {error}</span>
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>Retry</Button>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            Retry
+          </Button>
         </div>
       )}
       {loading && <div className="mb-4 text-sm text-muted-foreground">Loading auctions…</div>}
@@ -50,11 +66,18 @@ function ApprovalQueue() {
         <div className="grid gap-3 md:grid-cols-12">
           <div className="md:col-span-8 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search auction ID, company or title…" className="pl-9" />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search auction ID, company or title…"
+              className="pl-9"
+            />
           </div>
           <div className="md:col-span-4">
             <Select value={status} onValueChange={(v) => setStatus(v as AuctionStatus | "all")}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
                 <SelectItem value="Pending Approval">Pending Approval</SelectItem>
@@ -84,23 +107,36 @@ function ApprovalQueue() {
             </thead>
             <tbody>
               {rows.length === 0 && (
-                <tr><td colSpan={8} className="px-5 py-16 text-center text-muted-foreground">No auctions match these filters.</td></tr>
+                <tr>
+                  <td colSpan={8} className="px-5 py-16 text-center text-muted-foreground">
+                    No auctions match these filters.
+                  </td>
+                </tr>
               )}
               {rows.map((a) => {
                 const t = auctionStatusTone(a.status);
                 return (
-                  <tr key={a.id} className="border-t border-border/60 hover:bg-muted/30 transition-colors">
+                  <tr
+                    key={a.id}
+                    className="border-t border-border/60 hover:bg-muted/30 transition-colors"
+                  >
                     <td className="px-5 py-4 font-mono text-xs font-semibold">{a.id}</td>
                     <td className="px-5 py-4">
                       <div className="font-medium text-foreground">{a.company}</div>
-                      <div className="text-xs text-muted-foreground">{a.plant} · {a.warehouse}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {a.plant} · {a.warehouse}
+                      </div>
                     </td>
                     <td className="px-5 py-4 text-muted-foreground">{a.category}</td>
                     <td className="px-5 py-4">{a.submittedBy}</td>
-                    <td className="px-5 py-4 text-muted-foreground">{new Date(a.submittedAt).toLocaleDateString()}</td>
+                    <td className="px-5 py-4 text-muted-foreground">
+                      {new Date(a.submittedAt).toLocaleDateString()}
+                    </td>
                     <td className="px-5 py-4 font-semibold">{formatInr(a.reservePriceInr)}</td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${t.bg} ${t.text} ${t.ring}`}>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${t.bg} ${t.text} ${t.ring}`}
+                      >
                         <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} />
                         {a.status}
                       </span>

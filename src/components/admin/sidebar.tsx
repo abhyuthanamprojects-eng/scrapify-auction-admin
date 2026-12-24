@@ -88,9 +88,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Risk & Security",
     permission: "view.risk",
-    items: [
-      { label: "Risk & Fraud", to: "/risk", icon: ShieldAlert },
-    ],
+    items: [{ label: "Risk & Fraud", to: "/risk", icon: ShieldAlert }],
   },
   {
     title: "Configuration",
@@ -211,11 +209,7 @@ export function AdminSidebar({
           </div>
         ) : (
           <div className="h-8 w-8 mx-auto overflow-hidden rounded-md bg-white flex items-center justify-center shadow-lg shadow-black/30 ring-1 ring-white/20">
-            <img
-              src="/logo.svg"
-              alt="Scrapify Auction"
-              className="h-full w-full object-contain"
-            />
+            <img src="/logo.svg" alt="Scrapify Auction" className="h-full w-full object-contain" />
           </div>
         )}
         {!isMobile && (
@@ -259,21 +253,22 @@ export function AdminSidebar({
               const Icon = item.icon;
               const navIndex = NAV.findIndex((navItem) => navItem.to === item.to);
 
-              const iconElement = navIndex < 16 ? (
-                <SidebarThreeDIcon index={navIndex} />
-              ) : navIndex < 21 ? (
-                <SidebarSystemThreeDIcon index={navIndex - 16} />
-              ) : (
-                <Icon
-                  className={cn(
-                    "h-4 w-4 shrink-0 transition-colors",
-                    active
-                      ? "text-sidebar-primary"
-                      : "text-sidebar-foreground/60 group-hover:text-sidebar-primary",
-                  )}
-                  aria-hidden="true"
-                />
-              );
+              const iconElement =
+                navIndex < 16 ? (
+                  <SidebarThreeDIcon index={navIndex} />
+                ) : navIndex < 21 ? (
+                  <SidebarSystemThreeDIcon index={navIndex - 16} />
+                ) : (
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0 transition-colors",
+                      active
+                        ? "text-sidebar-primary"
+                        : "text-sidebar-foreground/60 group-hover:text-sidebar-primary",
+                    )}
+                    aria-hidden="true"
+                  />
+                );
 
               if (hasChildren) {
                 return (
@@ -311,7 +306,8 @@ export function AdminSidebar({
                     {showLabels && isExpanded && (
                       <div className="ml-3 mt-0.5 space-y-0.5 border-l border-sidebar-border/40 pl-3">
                         {item.children!.map((child) => {
-                          const childActive = pathname === child.to || pathname.startsWith(child.to + "/");
+                          const childActive =
+                            pathname === child.to || pathname.startsWith(child.to + "/");
                           const ChildIcon = child.icon;
                           return (
                             <Link

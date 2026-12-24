@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adminApi } from "./api-client";
 
@@ -27,7 +28,7 @@ export type VendorDocument = {
   reason?: string;
   ocrStatus?: string;
   ocrConfidence?: number;
-  ocrExtractedData?: Record<string, any>;
+  ocrExtractedData?: Record<string, unknown>;
   approvedOn?: string;
 };
 
@@ -118,18 +119,21 @@ export type Vendor = {
   registrationPayment: RegistrationPayment;
 };
 
-function asArray(value: unknown): any[] {
+function asArray(value: unknown): ApiRecord[] {
   if (Array.isArray(value)) return value;
   if (!value || typeof value !== "object") return [];
   const record = value as Record<string, unknown>;
   for (const key of ["data", "items", "results", "vendors", "documents", "participation"]) {
-    if (Array.isArray(record[key])) return record[key] as any[];
+    if (Array.isArray(record[key])) return record[key] as ApiRecord[];
   }
   return [];
 }
 
 function normalizeStatus(value: unknown): VendorStatus {
-  const raw = String(value ?? "pending").trim().toLowerCase().replace(/[-_ ]+/g, "");
+  const raw = String(value ?? "pending")
+    .trim()
+    .toLowerCase()
+    .replace(/[-_ ]+/g, "");
   if (raw === "approved") return "Approved";
   if (raw === "rejected") return "Rejected";
   if (raw === "suspended") return "Suspended";
@@ -138,7 +142,7 @@ function normalizeStatus(value: unknown): VendorStatus {
 }
 
 /** Map a single vendor from the Laravel API snake_case shape to the front-end camelCase Vendor type. */
-function mapVendor(v: any): Vendor {
+function mapVendor(v: ApiRecord): Vendor {
   const source = v && typeof v === "object" ? v : {};
   const status = normalizeStatus(source.status);
   const materials = asArray(source.materials ?? source.material_interest);
@@ -150,7 +154,10 @@ function mapVendor(v: any): Vendor {
     userId: Number.isFinite(Number(source.user_id ?? source.user?.id))
       ? Number(source.user_id ?? source.user?.id)
       : undefined,
-    userRole: String(source.user_role ?? source.user?.role ?? source.role).toLowerCase() === "seller" ? "seller" : "buyer",
+    userRole:
+      String(source.user_role ?? source.user?.role ?? source.role).toLowerCase() === "seller"
+        ? "seller"
+        : "buyer",
     companyName: source.company_name ?? source.companyName ?? "",
     tradeName: source.trade_name ?? source.tradeName ?? "",
     businessType: source.business_type ?? source.businessType ?? "",
@@ -159,17 +166,19 @@ function mapVendor(v: any): Vendor {
     yearsInBusiness: source.years_in_business ?? source.yearsInBusiness ?? "",
     annualCapacity: source.annual_capacity ?? source.annualCapacity ?? "",
 
-    location: source.location ?? (source.city && source.state ? `${source.city}, ${source.state}` : ""),
+    location:
+      source.location ?? (source.city && source.state ? `${source.city}, ${source.state}` : ""),
     address: source.address ?? "",
     addressLine1: source.address_line1 ?? source.addressLine1 ?? source.address ?? "",
     city: source.city ?? "",
     state: source.state ?? "",
     pincode: source.pincode ?? "",
-    operatingStates: asArray(source.operating_states ?? source.operatingStates),
+    operatingStates: asArray(source.operating_states ?? source.operatingStates).map(String),
 
     contactName: source.contact_name ?? source.contactName ?? "",
     email: source.email ?? "",
-    registeredEmail: source.registered_email ?? source.registeredEmail ?? source.user?.email ?? source.email ?? "",
+    registeredEmail:
+      source.registered_email ?? source.registeredEmail ?? source.user?.email ?? source.email ?? "",
     phone: source.phone ?? "",
 
     gstNumber: source.gst_number ?? source.gstNumber ?? "",
@@ -191,8 +200,8 @@ function mapVendor(v: any): Vendor {
     signatoryEmail: source.signatory_email ?? source.signatoryEmail ?? "",
     signatoryPhone: source.signatory_phone ?? source.signatoryPhone ?? "",
 
-    materialInterest: materials.map((m: any) =>
-      typeof m === "string" ? m : m.name,
+    materialInterest: materials.map((m: unknown) =>
+      typeof m === "string" ? m : (m as ApiRecord).name,
     ),
     status,
     canBid: typeof source.can_bid === "boolean" ? source.can_bid : Boolean(source.canBid),
@@ -200,9 +209,9 @@ function mapVendor(v: any): Vendor {
     submittedAt: source.submitted_at ?? source.submittedAt,
     approvedAt: source.approved_at ?? source.approvedAt,
     rejectionReason: source.rejection_reason ?? source.rejectionReason,
-    rejectionItems: asArray(source.rejection_items ?? source.rejectionItems),
+    rejectionItems: asArray(source.rejection_items ?? source.rejectionItems).map(String),
     suspensionReason: source.suspension_reason ?? source.suspensionReason,
-    documents: documents.map((d: any) => ({
+    documents: documents.map((d: ApiRecord) => ({
       id: String(d.id),
       key: d.key ?? d.doc_key,
       name: d.name ?? d.kind ?? "",
@@ -220,7 +229,7 @@ function mapVendor(v: any): Vendor {
       ocrExtractedData: d.ocr_extracted_data ?? d.ocrExtractedData,
       approvedOn: d.approved_on ?? d.approvedOn,
     })),
-    participation: participation.map((p: any) => ({
+    participation: participation.map((p: ApiRecord) => ({
       id: String(p.id),
       auction: p.auction ?? "",
       date: p.date ?? "",
@@ -230,21 +239,45 @@ function mapVendor(v: any): Vendor {
     })),
     registrationPayment: {
       method: source.registration_payment?.method ?? source.registrationPayment?.method ?? null,
-      reference: source.registration_payment?.reference ?? source.registrationPayment?.reference ?? null,
-      status: source.registration_payment?.status ?? source.registrationPayment?.status ?? "not_started",
+      reference:
+        source.registration_payment?.reference ?? source.registrationPayment?.reference ?? null,
+      status:
+        source.registration_payment?.status ?? source.registrationPayment?.status ?? "not_started",
       amount: source.registration_payment?.amount ?? source.registrationPayment?.amount ?? null,
-      baseAmount: source.registration_payment?.base_amount ?? source.registrationPayment?.baseAmount ?? null,
-      discountAmount: source.registration_payment?.discount_amount ?? source.registrationPayment?.discountAmount ?? null,
-      offerCode: source.registration_payment?.offer_code ?? source.registrationPayment?.offerCode ?? null,
-      offerDescription: source.registration_payment?.offer_description ?? source.registrationPayment?.offerDescription ?? null,
+      baseAmount:
+        source.registration_payment?.base_amount ?? source.registrationPayment?.baseAmount ?? null,
+      discountAmount:
+        source.registration_payment?.discount_amount ??
+        source.registrationPayment?.discountAmount ??
+        null,
+      offerCode:
+        source.registration_payment?.offer_code ?? source.registrationPayment?.offerCode ?? null,
+      offerDescription:
+        source.registration_payment?.offer_description ??
+        source.registrationPayment?.offerDescription ??
+        null,
       gateway: source.registration_payment?.gateway ?? source.registrationPayment?.gateway ?? null,
       paidAt: source.registration_payment?.paid_at ?? source.registrationPayment?.paidAt ?? null,
-      proofUrl: source.registration_payment?.proof_url ?? source.registrationPayment?.proofUrl ?? null,
-      transactionId: source.registration_payment?.transaction_id ?? source.registrationPayment?.transactionId ?? null,
-      verificationReference: source.registration_payment?.verification_reference ?? source.registrationPayment?.verificationReference ?? null,
-      submittedAt: source.registration_payment?.submitted_at ?? source.registrationPayment?.submittedAt ?? null,
-      verifiedAt: source.registration_payment?.verified_at ?? source.registrationPayment?.verifiedAt ?? null,
-      rejectionReason: source.registration_payment?.rejection_reason ?? source.registrationPayment?.rejectionReason ?? null,
+      proofUrl:
+        source.registration_payment?.proof_url ?? source.registrationPayment?.proofUrl ?? null,
+      transactionId:
+        source.registration_payment?.transaction_id ??
+        source.registrationPayment?.transactionId ??
+        null,
+      verificationReference:
+        source.registration_payment?.verification_reference ??
+        source.registrationPayment?.verificationReference ??
+        null,
+      submittedAt:
+        source.registration_payment?.submitted_at ??
+        source.registrationPayment?.submittedAt ??
+        null,
+      verifiedAt:
+        source.registration_payment?.verified_at ?? source.registrationPayment?.verifiedAt ?? null,
+      rejectionReason:
+        source.registration_payment?.rejection_reason ??
+        source.registrationPayment?.rejectionReason ??
+        null,
     },
   };
 }
@@ -253,9 +286,9 @@ function mapVendor(v: any): Vendor {
 /*  API-backed fetching                                                */
 /* ------------------------------------------------------------------ */
 
-export async function fetchVendors(params: Record<string, any> = {}): Promise<Vendor[]> {
+export async function fetchVendors(params: Record<string, unknown> = {}): Promise<Vendor[]> {
   const res = await adminApi.getVendors({ per_page: 100, ...params });
-  const payload = Array.isArray(res) ? res : ((res as any).data ?? res);
+  const payload = Array.isArray(res) ? res : ((res as ApiRecord).data ?? res);
   const list = Array.isArray(payload)
     ? payload
     : (payload?.vendors ?? payload?.items ?? payload?.data ?? []);
@@ -264,14 +297,16 @@ export async function fetchVendors(params: Record<string, any> = {}): Promise<Ve
 
 export async function fetchVendorById(id: string): Promise<Vendor | null> {
   const res = await adminApi.getVendor(id);
-  const data = (res as any).data ?? res;
-  const record = data && typeof data === "object" ? data as Record<string, unknown> : {};
+  const data = (res as ApiRecord).data ?? res;
+  const record = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
   return mapVendor(record.vendor ?? record.item ?? data);
 }
 
 export async function approveVendorApi(
   id: string,
-  data: { documents_verified: boolean; verification_remarks?: string } = { documents_verified: true },
+  data: { documents_verified: boolean; verification_remarks?: string } = {
+    documents_verified: true,
+  },
 ): Promise<void> {
   await adminApi.approveVendor(id, data);
 }
@@ -304,8 +339,8 @@ export function useVendors() {
     try {
       const data = await fetchVendors();
       setVendors(data);
-    } catch (err: any) {
-      setError(err);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err : new Error(String(err)));
     } finally {
       setLoading(false);
     }
@@ -332,8 +367,8 @@ export function useVendor(id: string) {
       const v = await fetchVendorById(id);
       setVendor(v);
       hasLoaded.current = true;
-    } catch (err: any) {
-      setError(err);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err : new Error(String(err)));
     } finally {
       setLoading(false);
     }

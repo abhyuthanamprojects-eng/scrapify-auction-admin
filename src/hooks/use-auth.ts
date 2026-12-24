@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { type AdminRole } from "@/lib/ops/roles";
 import { toast } from "sonner";
@@ -62,7 +63,7 @@ const API_ROLE_TO_STAFF_ROLE: Record<string, AdminRole> = {
   auditor: "Auditor",
 };
 
-function mapApiUserToStaff(apiUser: any): StaffUser {
+function mapApiUserToStaff(apiUser: ApiRecord): StaffUser {
   const apiRole = String(apiUser?.role ?? "").toLowerCase();
   const role = API_ROLE_TO_STAFF_ROLE[apiRole];
 
@@ -157,13 +158,17 @@ export function useAuth() {
 
     adminApi.setToken(initial.token);
 
-    if (!startedRef.current && validatedToken !== initial.token && (!inflightMePromise || inflightToken !== initial.token)) {
+    if (
+      !startedRef.current &&
+      validatedToken !== initial.token &&
+      (!inflightMePromise || inflightToken !== initial.token)
+    ) {
       startedRef.current = true;
       const activeToken = initial.token;
       inflightToken = activeToken;
       inflightMePromise = adminApi
         .me()
-        .then((res: any) => {
+        .then((res: ApiRecord) => {
           if (getStoredToken() !== activeToken) return;
           const apiUser = res.user ?? res.data?.user ?? res.data ?? res;
           const validatedUser = mapApiUserToStaff(apiUser);

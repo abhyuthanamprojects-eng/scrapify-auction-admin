@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 /**
  * Compatibility exports for operations screens.
  *
@@ -7,16 +8,28 @@
 export const NOW = new Date();
 
 export const fmtMoney = (n: number, currency = "INR") =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(
+    n,
+  );
 
 export const fmtDate = (iso: string) => {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
 };
 
 export const fmtDay = (iso: string) => {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 };
 
 export function ageHours(iso: string) {
@@ -52,39 +65,47 @@ export type EventStatus = string;
 export type RiskLevel = "Low" | "Medium" | "High" | "Critical" | string;
 export type Severity = "Low" | "Medium" | "High" | "Critical" | string;
 export type CustomerStatus = string;
-export type CustomerUser = any;
-export type Customer = any;
-export type Vendor = any;
-export type VendorDocument = any;
-export type AuctionEvent = any;
-export type Participant = any;
-export type Bid = any;
-export type FraudAlert = any;
-export type RelatedParty = any;
-export type SecurityIncident = any;
-export type LoginEvent = any;
-export type ExceptionItem = any;
+export type CustomerUser = ApiRecord;
+export type Customer = ApiRecord;
+export type Vendor = ApiRecord;
+export type VendorDocument = ApiRecord;
+export type AuctionEvent = ApiRecord;
+export type Participant = ApiRecord;
+export type Bid = ApiRecord;
+export type FraudAlert = ApiRecord;
+export type RelatedParty = ApiRecord;
+export type SecurityIncident = ApiRecord;
+export type LoginEvent = ApiRecord;
+export type ExceptionItem = ApiRecord;
 
 export const customers: Customer[] = [];
 export const vendors: Vendor[] = [];
 export const allDocuments: VendorDocument[] = [];
 export const events: AuctionEvent[] = [];
 export const liveEvents: AuctionEvent[] = [];
-export const securities: any[] = [];
-export const payments: any[] = [];
-export const refunds: any[] = [];
-export const settlements: any[] = [];
-export const orders: any[] = [];
-export const disputes: any[] = [];
+export const securities: ApiRecord[] = [];
+export const payments: ApiRecord[] = [];
+export const refunds: ApiRecord[] = [];
+export const settlements: ApiRecord[] = [];
+export const orders: ApiRecord[] = [];
+export const disputes: ApiRecord[] = [];
 export const fraudAlerts: FraudAlert[] = [];
 export const securityIncidents: SecurityIncident[] = [];
 export const loginEvents: LoginEvent[] = [];
 export const relatedParties: RelatedParty[] = [];
-export const auditLog: any[] = [];
-export const notificationLogs: any[] = [];
-export const adminUsers: any[] = [];
+export const auditLog: ApiRecord[] = [];
+export const notificationLogs: ApiRecord[] = [];
+export const adminUsers: ApiRecord[] = [];
 
-export function getEvent(_id: string): AuctionEvent | undefined { return undefined; }
-export function getVendor(_id: string): Vendor | undefined { return undefined; }
-export function getCustomer(_id: string): Customer | undefined { return undefined; }
-export function documentBucket(_document: VendorDocument) { return "Unknown"; }
+export function getEvent(_id: string): AuctionEvent | undefined {
+  return undefined;
+}
+export function getVendor(_id: string): Vendor | undefined {
+  return undefined;
+}
+export function getCustomer(_id: string): Customer | undefined {
+  return undefined;
+}
+export function documentBucket(_document: VendorDocument) {
+  return "Unknown";
+}

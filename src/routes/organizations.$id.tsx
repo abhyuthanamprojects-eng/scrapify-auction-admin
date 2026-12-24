@@ -38,7 +38,14 @@ function OrganizationDetail() {
   const [reason, setReason] = useState("");
 
   if (loading) {
-    return <><PageHeader title="Organization" /><div className="card-premium p-12 text-center text-muted-foreground">Loading organization…</div></>;
+    return (
+      <>
+        <PageHeader title="Organization" />
+        <div className="card-premium p-12 text-center text-muted-foreground">
+          Loading organization…
+        </div>
+      </>
+    );
   }
   if (!org) {
     return (
@@ -47,7 +54,9 @@ function OrganizationDetail() {
         <div className="card-premium p-12 text-center text-muted-foreground">
           {error ?? "Organization not found."}
           <div className="mt-4">
-            <Button variant="outline" onClick={() => void refetch()}>Retry</Button>
+            <Button variant="outline" onClick={() => void refetch()}>
+              Retry
+            </Button>
             <Button asChild variant="outline">
               <Link to="/organizations">Back to Organizations</Link>
             </Button>
@@ -66,7 +75,9 @@ function OrganizationDetail() {
       await adminApi.approveOrganization(organization.id);
       toast.success(`${organization.companyName} approved`);
       navigate({ to: "/organizations" });
-    } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Approval failed."); }
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Approval failed.");
+    }
   }
 
   async function reject() {
@@ -76,7 +87,9 @@ function OrganizationDetail() {
       toast.success(`${organization.companyName} rejected`);
       setRejectOpen(false);
       navigate({ to: "/organizations" });
-    } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Rejection failed."); }
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Rejection failed.");
+    }
   }
 
   return (
@@ -87,14 +100,23 @@ function OrganizationDetail() {
         actions={
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" className="gap-2">
-              <Link to="/organizations"><ArrowLeft className="h-4 w-4" /> Back</Link>
+              <Link to="/organizations">
+                <ArrowLeft className="h-4 w-4" /> Back
+              </Link>
             </Button>
             {canReview && (
               <>
-                <Button variant="outline" onClick={() => setRejectOpen(true)} className="gap-2 text-red-700 border-red-200 hover:bg-red-50 hover:text-red-700">
+                <Button
+                  variant="outline"
+                  onClick={() => setRejectOpen(true)}
+                  className="gap-2 text-red-700 border-red-200 hover:bg-red-50 hover:text-red-700"
+                >
                   <X className="h-4 w-4" /> Reject
                 </Button>
-                <Button onClick={approve} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
+                <Button
+                  onClick={approve}
+                  className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
                   <Check className="h-4 w-4" /> Approve
                 </Button>
               </>
@@ -168,7 +190,9 @@ function OrganizationDetail() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground py-6 text-center">No documents uploaded yet.</p>
+            <p className="text-sm text-muted-foreground py-6 text-center">
+              No documents uploaded yet.
+            </p>
           )}
         </div>
       </section>
@@ -179,14 +203,18 @@ function OrganizationDetail() {
           <h2 className="font-display text-2xl text-foreground">Units ({org.units.length})</h2>
         </div>
         {org.units.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-8">No unit details captured yet.</p>
+          <p className="text-sm text-muted-foreground text-center py-8">
+            No unit details captured yet.
+          </p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {org.units.map((u, i) => (
               <div key={u.id} className="rounded-xl border border-border bg-background p-5">
                 <div className="flex items-start justify-between mb-4">
                   <div>
-                    <div className="text-xs uppercase tracking-wider text-muted-foreground">Unit {i + 1}</div>
+                    <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Unit {i + 1}
+                    </div>
                     <div className="font-display text-xl text-foreground mt-0.5">{u.name}</div>
                     <div className="mt-1 text-xs text-muted-foreground inline-flex items-center gap-1">
                       <MapPin className="h-3 w-3" /> {u.location}
@@ -195,7 +223,9 @@ function OrganizationDetail() {
                   <span className="text-xs font-mono bg-muted px-2 py-1 rounded">{u.gst}</span>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-4">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Bank Details</div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
+                    Bank Details
+                  </div>
                   <div className="grid grid-cols-3 gap-3 text-sm">
                     <div>
                       <div className="text-[10px] uppercase text-muted-foreground">Bank</div>
@@ -203,7 +233,9 @@ function OrganizationDetail() {
                     </div>
                     <div>
                       <div className="text-[10px] uppercase text-muted-foreground">Account</div>
-                      <div className="font-mono text-foreground truncate">{u.bank.accountNumber}</div>
+                      <div className="font-mono text-foreground truncate">
+                        {u.bank.accountNumber}
+                      </div>
                     </div>
                     <div>
                       <div className="text-[10px] uppercase text-muted-foreground">IFSC</div>
@@ -237,7 +269,10 @@ function OrganizationDetail() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="reason" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <Label
+              htmlFor="reason"
+              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+            >
               Rejection reason <span className="text-accent">*</span>
             </Label>
             <Textarea
@@ -249,8 +284,14 @@ function OrganizationDetail() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectOpen(false)}>Cancel</Button>
-            <Button onClick={reject} disabled={!reason.trim()} className="bg-red-600 hover:bg-red-700 text-white">
+            <Button variant="outline" onClick={() => setRejectOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={reject}
+              disabled={!reason.trim()}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
               Confirm rejection
             </Button>
           </DialogFooter>
@@ -260,10 +301,20 @@ function OrganizationDetail() {
   );
 }
 
-function ReadField({ label, value, className }: { label: string; value: string; className?: string }) {
+function ReadField({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
   return (
     <div className={className}>
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </div>
       <div className="mt-1 text-sm text-foreground">{value}</div>
     </div>
   );

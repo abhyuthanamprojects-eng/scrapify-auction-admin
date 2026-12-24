@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { RfqReviewPanel } from "@/components/rfq-review-panel";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
@@ -134,7 +135,9 @@ function EventWorkspace() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("Summary");
   const [note, setNote] = useState("");
-  const [notesList, setNotesList] = useState<Array<{ id: number; note: string; user_name: string; role?: string; created_at: string }>>([]);
+  const [notesList, setNotesList] = useState<
+    Array<{ id: number; note: string; user_name: string; role?: string; created_at: string }>
+  >([]);
   const [notesLoading, setNotesLoading] = useState(true);
   const [noteSaving, setNoteSaving] = useState(false);
   const [reviewAction, setReviewAction] = useState<"approve" | "changes" | "reject" | null>(null);
@@ -150,10 +153,19 @@ function EventWorkspace() {
   const [deleting, setDeleting] = useState(false);
 
   const normalizedStatus = String(event.status).toLowerCase().replaceAll("_", " ");
-  const isDraftOrEditable = ["draft", "sent back", "pending approval", "under review", "changes requested"].includes(normalizedStatus);
+  const isDraftOrEditable = [
+    "draft",
+    "sent back",
+    "pending approval",
+    "under review",
+    "changes requested",
+  ].includes(normalizedStatus);
   const hasIncompleteDraftFields =
     normalizedStatus === "draft" &&
-    (!event.raw?.schedule_end || Number(event.reserve) <= 0 || Number(event.increment) <= 0 || event.owner === "—");
+    (!event.raw?.schedule_end ||
+      Number(event.reserve) <= 0 ||
+      Number(event.increment) <= 0 ||
+      event.owner === "—");
   const requiresReview = [
     "pending approval",
     "under review",
@@ -223,7 +235,7 @@ function EventWorkspace() {
 
   const openEdit = () => {
     const raw = event.raw ?? {};
-    const value = (key: string, fallback = "") => raw[key] == null ? fallback : String(raw[key]);
+    const value = (key: string, fallback = "") => (raw[key] == null ? fallback : String(raw[key]));
     const warehouseDetails = raw.warehouse_details ?? {};
     setEditForm({
       title: value("title", event.name),
@@ -242,9 +254,18 @@ function EventWorkspace() {
       category: value("category", event.category),
       quantity: value("quantity"),
       uom: value("uom", "MT"),
-      reserve_price: value("reserve_price_inr", value("reserve_price", String(event.reserve ?? ""))),
-      starting_price: value("starting_price_inr", value("starting_price", String(event.currentPrice ?? ""))),
-      bid_increment: value("bid_increment_inr", value("bid_increment", String(event.increment ?? ""))),
+      reserve_price: value(
+        "reserve_price_inr",
+        value("reserve_price", String(event.reserve ?? "")),
+      ),
+      starting_price: value(
+        "starting_price_inr",
+        value("starting_price", String(event.currentPrice ?? "")),
+      ),
+      bid_increment: value(
+        "bid_increment_inr",
+        value("bid_increment", String(event.increment ?? "")),
+      ),
       emd_amount: value("emd_amount_inr", value("emd_amount")),
       schedule_start: toLocalDateTimeInput(raw.schedule_start ?? event.startAt),
       schedule_end: toLocalDateTimeInput(raw.schedule_end ?? event.endAt),
@@ -265,7 +286,8 @@ function EventWorkspace() {
     setEditOpen(true);
   };
 
-  const setEdit = (key: string, value: string) => setEditForm((current) => ({ ...current, [key]: value }));
+  const setEdit = (key: string, value: string) =>
+    setEditForm((current) => ({ ...current, [key]: value }));
 
   const saveEdit = async () => {
     if (!editForm.title?.trim() || !editForm.category?.trim()) {
@@ -309,7 +331,9 @@ function EventWorkspace() {
         starting_price: Number(editForm.starting_price) || 0,
         bid_increment: Number(editForm.bid_increment) || 0,
         emd_amount: Number(editForm.emd_amount) || 0,
-        schedule_start: editForm.schedule_start ? new Date(editForm.schedule_start).toISOString() : null,
+        schedule_start: editForm.schedule_start
+          ? new Date(editForm.schedule_start).toISOString()
+          : null,
         schedule_end: editForm.schedule_end ? new Date(editForm.schedule_end).toISOString() : null,
         payment_terms: editForm.payment_terms.trim() || null,
         lifting_period: editForm.lifting_period.trim() || null,
@@ -358,15 +382,20 @@ function EventWorkspace() {
         const direction = String(
           event.raw?.direction ?? event.raw?.auction_type ?? event.raw?.type ?? event.direction,
         ).toLowerCase();
-        const requiredTypes = direction.includes("reverse") ? ["catalog"] : ["catalog", "photographs"];
+        const requiredTypes = direction.includes("reverse")
+          ? ["catalog"]
+          : ["catalog", "photographs"];
         const missing = requiredTypes.filter((type) => {
-          const document = documents.find((item: any) =>
+          const document = documents.find((item: ApiRecord) =>
             String(item.doc_type ?? item.type ?? item.document_type ?? item.category ?? "")
               .toLowerCase()
               .includes(type === "photographs" ? "photo" : type),
           );
-          return !document || !["verified", "approved"].includes(
-            String(document.status ?? document.review_status ?? "").toLowerCase(),
+          return (
+            !document ||
+            !["verified", "approved"].includes(
+              String(document.status ?? document.review_status ?? "").toLowerCase(),
+            )
           );
         });
         if (missing.length > 0) {
@@ -560,7 +589,9 @@ function EventWorkspace() {
                 Incomplete draft record
               </p>
               <p className="mt-1 text-sm text-foreground">
-                This draft is missing commercial or schedule fields (e.g. end time, reserve, increment, owner, terms, or documents). Edit the details before submission or archive it.
+                This draft is missing commercial or schedule fields (e.g. end time, reserve,
+                increment, owner, terms, or documents). Edit the details before submission or
+                archive it.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -714,7 +745,7 @@ function EventWorkspace() {
                 Connection health: {event.connectionHealth}
               </p>
               {event.alerts.length ? (
-                event.alerts.map((a: any) => (
+                event.alerts.map((a: string) => (
                   <div
                     key={a}
                     className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
@@ -770,7 +801,10 @@ function EventWorkspace() {
             <Field label="Reserve" value={fmtMoney(event.reserve)} />
             <Field label="Security" value={`${event.emdPercent}%`} />
             <Field label="Visibility" value="Rank only (identities masked to bidders)" />
-            <Field label="Approval chain" value={event.approvals.map((a: any) => a.tier).join(" → ")} />
+            <Field
+              label="Approval chain"
+              value={event.approvals.map((a: ApiRecord) => a.tier).join(" → ")}
+            />
             <Field
               label="Inspection"
               value={event.inspection?.required ? event.inspection.window : "Not required"}
@@ -823,7 +857,7 @@ function EventWorkspace() {
           description="Invitation, acceptance, qualification, documents and security status"
         >
           <DataTable
-            rows={event.participants.map((p: any) => ({ ...p, id: p.vendorId }))}
+            rows={event.participants.map((p: ApiRecord) => ({ ...p, id: p.vendorId }))}
             columns={participantColumns}
             exportName={`${event.id}-participants`}
           />
@@ -837,25 +871,34 @@ function EventWorkspace() {
         >
           {Array.isArray(event.documents) && event.documents.length > 0 ? (
             <ul className="divide-y divide-border">
-              {event.documents.map((d: any) => (
+              {event.documents.map((d: ApiRecord) => (
                 <li key={d.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div>
                     <span className="font-medium">{d.file_name || d.doc_type}</span>
-                    <span className="ml-2 text-xs uppercase text-muted-foreground">{d.doc_type}</span>
+                    <span className="ml-2 text-xs uppercase text-muted-foreground">
+                      {d.doc_type}
+                    </span>
                   </div>
                   <StatusPill value={String(d.status || "uploaded")} />
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">No auction document files uploaded for this event.</p>
+            <p className="text-sm text-muted-foreground">
+              No auction document files uploaded for this event.
+            </p>
           )}
-          {(event.termsText || (Array.isArray(event.termsConditions) && event.termsConditions.length > 0)) && (
+          {(event.termsText ||
+            (Array.isArray(event.termsConditions) && event.termsConditions.length > 0)) && (
             <div className="mt-5 space-y-2 border-t border-border pt-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Applicable Terms & Rules</p>
-              {event.termsText && <p className="whitespace-pre-line text-sm text-foreground">{event.termsText}</p>}
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Applicable Terms & Rules
+              </p>
+              {event.termsText && (
+                <p className="whitespace-pre-line text-sm text-foreground">{event.termsText}</p>
+              )}
               {Array.isArray(event.termsConditions) &&
-                event.termsConditions.map((tc: any, idx: number) => (
+                event.termsConditions.map((tc: ApiRecord, idx: number) => (
                   <div key={tc.id ?? idx} className="rounded-lg border border-border p-3 text-xs">
                     <p className="font-semibold text-foreground">{tc.title}</p>
                     <p className="mt-1 whitespace-pre-line text-muted-foreground">{tc.content}</p>
@@ -872,7 +915,7 @@ function EventWorkspace() {
             <p className="text-sm text-muted-foreground">No clarifications raised.</p>
           ) : (
             <ul className="space-y-3">
-              {event.clarifications.map((c: any) => (
+              {event.clarifications.map((c: ApiRecord) => (
                 <li key={c.id} className="rounded-lg border border-border p-3">
                   <p className="text-sm font-medium">{c.question}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -891,7 +934,7 @@ function EventWorkspace() {
       {tab === "Bids" && (
         <Section title="Bid history" description="Server-timed, immutable bid ledger">
           <DataTable
-            rows={event.bids.map((b: any) => ({ ...b, id: String(b.seq) }))}
+            rows={event.bids.map((b: ApiRecord) => ({ ...b, id: String(b.seq) }))}
             columns={bidColumns}
             exportName={`${event.id}-bids`}
             pageSize={15}
@@ -933,7 +976,7 @@ function EventWorkspace() {
       {tab === "Approvals" && (
         <Section title="Approval chain" description="Tiered approvals with SLA tracking">
           <ul className="space-y-3">
-            {event.approvals.map((a: any) => (
+            {event.approvals.map((a: ApiRecord) => (
               <li
                 key={a.tier}
                 className="flex items-center justify-between rounded-lg border border-border p-3"
@@ -1113,16 +1156,18 @@ function EventWorkspace() {
             <Field
               label="High-risk bidders"
               value={
-                event.participants.filter((p: any) => p.risk === "High" || p.risk === "Critical").length
+                event.participants.filter(
+                  (p: ApiRecord) => p.risk === "High" || p.risk === "Critical",
+                ).length
               }
             />
             <Field
               label="Unverified documents"
-              value={event.participants.filter((p: any) => !p.documentsOk).length}
+              value={event.participants.filter((p: ApiRecord) => !p.documentsOk).length}
             />
             <Field
               label="Unpaid securities"
-              value={event.participants.filter((p: any) => !p.securityPaid).length}
+              value={event.participants.filter((p: ApiRecord) => !p.securityPaid).length}
             />
             <Field label="Connection health" value={event.connectionHealth} />
             <Field label="Alerts" value={event.alerts.length} />
@@ -1258,8 +1303,8 @@ function EventWorkspace() {
           <DialogHeader>
             <DialogTitle>Edit auction</DialogTitle>
             <DialogDescription>
-              Operations-only editing. Changes are saved to the auction record and images are
-              stored on the server for listing and detail pages.
+              Operations-only editing. Changes are saved to the auction record and images are stored
+              on the server for listing and detail pages.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2 sm:grid-cols-2">
@@ -1298,7 +1343,22 @@ function EventWorkspace() {
               <label key={key} className="space-y-1.5 text-sm font-medium">
                 {label}
                 <Input
-                  type={key.includes("price") || key === "quantity" || key === "emd_amount" || key === "lifting_period" ? "number" : key.includes("schedule") ? "datetime-local" : key === "inspection_date" ? "date" : key === "inspection_time" ? "time" : key === "contact_email" ? "email" : "text"}
+                  type={
+                    key.includes("price") ||
+                    key === "quantity" ||
+                    key === "emd_amount" ||
+                    key === "lifting_period"
+                      ? "number"
+                      : key.includes("schedule")
+                        ? "datetime-local"
+                        : key === "inspection_date"
+                          ? "date"
+                          : key === "inspection_time"
+                            ? "time"
+                            : key === "contact_email"
+                              ? "email"
+                              : "text"
+                  }
                   value={editForm[key] ?? ""}
                   onChange={(e) => setEdit(key, e.target.value)}
                 />
@@ -1306,35 +1366,69 @@ function EventWorkspace() {
             ))}
             <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
               Description
-              <Textarea value={editForm.description ?? ""} onChange={(e) => setEdit("description", e.target.value)} rows={3} />
+              <Textarea
+                value={editForm.description ?? ""}
+                onChange={(e) => setEdit("description", e.target.value)}
+                rows={3}
+              />
             </label>
             <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
               Seller / auction terms
-              <Textarea value={editForm.terms ?? ""} onChange={(e) => setEdit("terms", e.target.value)} rows={3} />
+              <Textarea
+                value={editForm.terms ?? ""}
+                onChange={(e) => setEdit("terms", e.target.value)}
+                rows={3}
+              />
             </label>
             <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
               Inspection details
-              <Textarea value={editForm.inspection ?? ""} onChange={(e) => setEdit("inspection", e.target.value)} rows={2} />
+              <Textarea
+                value={editForm.inspection ?? ""}
+                onChange={(e) => setEdit("inspection", e.target.value)}
+                rows={2}
+              />
             </label>
             <div className="space-y-3 sm:col-span-2">
-              <div className="flex items-center gap-2 text-sm font-semibold"><ImageIcon className="size-4" /> Auction images</div>
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <ImageIcon className="size-4" /> Auction images
+              </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {editPhotos.map((photo) => (
                   <div key={photo} className="relative overflow-hidden rounded-lg border">
                     <img src={photo} alt="Auction" className="aspect-video w-full object-cover" />
-                    <button type="button" className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-red-600 shadow" onClick={() => setEditPhotos((current) => current.filter((item) => item !== photo))} aria-label="Remove image">
+                    <button
+                      type="button"
+                      className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-red-600 shadow"
+                      onClick={() =>
+                        setEditPhotos((current) => current.filter((item) => item !== photo))
+                      }
+                      aria-label="Remove image"
+                    >
                       <Trash2 className="size-3.5" />
                     </button>
                   </div>
                 ))}
               </div>
-              <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setEditPhotoFiles(Array.from(e.target.files ?? []))} />
-              {editPhotoFiles.length > 0 && <p className="text-xs text-muted-foreground">{editPhotoFiles.length} new image(s) selected.</p>}
+              <Input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={(e) => setEditPhotoFiles(Array.from(e.target.files ?? []))}
+              />
+              {editPhotoFiles.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {editPhotoFiles.length} new image(s) selected.
+                </p>
+              )}
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)} disabled={editSaving}>Cancel</Button>
-            <Button onClick={() => void saveEdit()} disabled={editSaving}>{editSaving ? "Saving…" : "Save auction changes"}</Button>
+            <Button variant="outline" onClick={() => setEditOpen(false)} disabled={editSaving}>
+              Cancel
+            </Button>
+            <Button onClick={() => void saveEdit()} disabled={editSaving}>
+              {editSaving ? "Saving…" : "Save auction changes"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1344,7 +1438,8 @@ function EventWorkspace() {
           <DialogHeader>
             <DialogTitle>Archive draft auction</DialogTitle>
             <DialogDescription>
-              Archiving marks {event.id} as cancelled while keeping audit history intact. Incomplete drafts cannot be submitted or published until completed.
+              Archiving marks {event.id} as cancelled while keeping audit history intact. Incomplete
+              drafts cannot be submitted or published until completed.
             </DialogDescription>
           </DialogHeader>
           <Textarea
@@ -1377,7 +1472,7 @@ type EventLot = {
   h1: string | null;
 };
 
-function mapApiAuction(auction: any, fallbackId: string): any {
+function mapApiAuction(auction: ApiRecord, fallbackId: string): ApiRecord {
   const status = String(auction.status ?? "").toLowerCase();
   const normalizedStatus = status
     .replaceAll("_", " ")
@@ -1393,7 +1488,7 @@ function mapApiAuction(auction: any, fallbackId: string): any {
         ? auction.vendors
         : [];
   const rawBids = Array.isArray(auction.bids) ? auction.bids : [];
-  const participants = rawParticipants.map((participant: any, index: number) => ({
+  const participants = rawParticipants.map((participant: ApiRecord, index: number) => ({
     id: String(participant.id ?? participant.vendor_id ?? participant.user_id ?? index),
     alias: participant.alias ?? participant.bidder_alias ?? participant.vendor_name ?? "—",
     vendorId: String(participant.vendor_id ?? participant.vendor?.id ?? participant.id ?? index),
@@ -1409,7 +1504,7 @@ function mapApiAuction(auction: any, fallbackId: string): any {
     ip: participant.ip ?? participant.ip_address ?? "—",
     device: participant.device ?? participant.device_name ?? "—",
   }));
-  const bids = rawBids.map((bid: any, index: number) => ({
+  const bids = rawBids.map((bid: ApiRecord, index: number) => ({
     id: String(bid.id ?? index),
     seq: Number(bid.sequence ?? bid.seq ?? index + 1),
     alias: bid.alias ?? bid.bidder_alias ?? bid.vendor_name ?? "—",
@@ -1422,12 +1517,11 @@ function mapApiAuction(auction: any, fallbackId: string): any {
     ipRisk: bid.ip_risk ?? bid.risk ?? "Unknown",
   }));
 
-  const apiOrigin = (import.meta.env.VITE_API_BASE_URL || "https://api.scrapifyauctions.com/api/v1")
-    .replace(/\/api\/v1\/?$/, "");
-  const photoUrl = (value: any): string | null => {
-    const raw = typeof value === "string"
-      ? value
-      : value?.url ?? value?.image_url ?? value?.path;
+  const apiOrigin = (
+    import.meta.env.VITE_API_BASE_URL || "https://api.scrapifyauctions.com/api/v1"
+  ).replace(/\/api\/v1\/?$/, "");
+  const photoUrl = (value: ApiRecord): string | null => {
+    const raw = typeof value === "string" ? value : (value?.url ?? value?.image_url ?? value?.path);
     if (!raw || typeof raw !== "string") return null;
     if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(raw)) {
       return `${apiOrigin}${raw.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, "")}`;
@@ -1465,8 +1559,10 @@ function mapApiAuction(auction: any, fallbackId: string): any {
     name: auction.title ?? auction.name ?? fallbackId,
     kind: auction.kind ?? auction.lot_type ?? "Auction",
     template: auction.template?.name ?? auction.template ?? auction.template_code ?? "Standard",
-    customerId: customer.code ?? auction.organization_id ?? customer.id ?? auction.customer_id ?? "",
-    customerName: customer.company_name ?? auction.company ?? customer.name ?? auction.customer_name ?? "—",
+    customerId:
+      customer.code ?? auction.organization_id ?? customer.id ?? auction.customer_id ?? "",
+    customerName:
+      customer.company_name ?? auction.company ?? customer.name ?? auction.customer_name ?? "—",
     category: auction.category?.name ?? auction.category ?? "—",
     direction:
       String(auction.direction ?? "forward").toLowerCase() === "reverse" ? "Reverse" : "Forward",
@@ -1481,8 +1577,15 @@ function mapApiAuction(auction: any, fallbackId: string): any {
     startAt: auction.published_at ?? auction.schedule_start ?? auction.created_at ?? "",
     endAt: auction.schedule_end ?? auction.closed_at ?? "",
     createdAt: auction.created_at ?? "",
-    owner: auction.owner?.name ?? auction.owner_name ?? auction.submitted_by ?? auction.contact?.name ?? "—",
-    extensions: Array.isArray(auction.extensions) ? auction.extensions.length : Number(auction.extensions ?? 0),
+    owner:
+      auction.owner?.name ??
+      auction.owner_name ??
+      auction.submitted_by ??
+      auction.contact?.name ??
+      "—",
+    extensions: Array.isArray(auction.extensions)
+      ? auction.extensions.length
+      : Number(auction.extensions ?? 0),
     emdPercent: resolvedEmdPercent,
     increment: Number(auction.bid_increment_inr ?? auction.bid_increment ?? auction.increment ?? 0),
     antiSnipe: resolvedAntiSnipe,
@@ -1491,7 +1594,7 @@ function mapApiAuction(auction: any, fallbackId: string): any {
     termsConditions: Array.isArray(auction.terms_conditions) ? auction.terms_conditions : [],
     documents: Array.isArray(auction.documents) ? auction.documents : [],
     integrityScore: Number(auction.integrity_score ?? 0),
-    lots: (auction.sub_lots ?? auction.lots ?? []).map((l: any) => ({
+    lots: (auction.sub_lots ?? auction.lots ?? []).map((l: ApiRecord) => ({
       id: String(l.id ?? l.code ?? ""),
       name: l.name ?? "—",
       qty: Number(l.quantity ?? l.qty ?? 0),

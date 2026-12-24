@@ -31,12 +31,17 @@ function NotificationsSettingsPage() {
       .getPlatformConfig()
       .then((response) => {
         const config = response?.data ?? response;
-        if (config?.email_notifications !== undefined) setEmailNotifications(Boolean(config.email_notifications));
-        if (config?.sms_notifications !== undefined) setSmsNotifications(Boolean(config.sms_notifications));
-        if (config?.whatsapp_notifications !== undefined) setWhatsappNotifications(Boolean(config.whatsapp_notifications));
-        if (config?.push_notifications !== undefined) setPushNotifications(Boolean(config.push_notifications));
+        if (config?.email_notifications !== undefined)
+          setEmailNotifications(Boolean(config.email_notifications));
+        if (config?.sms_notifications !== undefined)
+          setSmsNotifications(Boolean(config.sms_notifications));
+        if (config?.whatsapp_notifications !== undefined)
+          setWhatsappNotifications(Boolean(config.whatsapp_notifications));
+        if (config?.push_notifications !== undefined)
+          setPushNotifications(Boolean(config.push_notifications));
         if (config?.auction_alerts !== undefined) setAuctionAlerts(Boolean(config.auction_alerts));
-        if (config?.registration_alerts !== undefined) setRegistrationAlerts(Boolean(config.registration_alerts));
+        if (config?.registration_alerts !== undefined)
+          setRegistrationAlerts(Boolean(config.registration_alerts));
         if (config?.payment_alerts !== undefined) setPaymentAlerts(Boolean(config.payment_alerts));
       })
       .catch(() => toast.error("Could not load notification settings."))
@@ -72,7 +77,9 @@ function NotificationsSettingsPage() {
           <Bell className="h-5 w-5 text-blue-600" />
           <CardTitle className="text-base">Broadcast & Notification Channels</CardTitle>
         </div>
-        <CardDescription>Enable or disable notification channels and alert categories for the platform.</CardDescription>
+        <CardDescription>
+          Enable or disable notification channels and alert categories for the platform.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         {loading ? (
@@ -82,39 +89,79 @@ function NotificationsSettingsPage() {
             <div className="space-y-3">
               <h3 className="text-sm font-semibold">Channels</h3>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Email Notifications</Label><p className="text-xs text-muted-foreground">Send transactional and alert emails via Brevo SMTP.</p></div>
+                <div>
+                  <Label>Email Notifications</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Send transactional and alert emails via Brevo SMTP.
+                  </p>
+                </div>
                 <Switch checked={emailNotifications} onCheckedChange={setEmailNotifications} />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>SMS Notifications</Label><p className="text-xs text-muted-foreground">Send OTP and alert SMS via MSG91.</p></div>
+                <div>
+                  <Label>SMS Notifications</Label>
+                  <p className="text-xs text-muted-foreground">Send OTP and alert SMS via MSG91.</p>
+                </div>
                 <Switch checked={smsNotifications} onCheckedChange={setSmsNotifications} />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>WhatsApp Notifications</Label><p className="text-xs text-muted-foreground">Send notifications via WhatsApp Business API (MSG91).</p></div>
-                <Switch checked={whatsappNotifications} onCheckedChange={setWhatsappNotifications} />
+                <div>
+                  <Label>WhatsApp Notifications</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Send notifications via WhatsApp Business API (MSG91).
+                  </p>
+                </div>
+                <Switch
+                  checked={whatsappNotifications}
+                  onCheckedChange={setWhatsappNotifications}
+                />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Push Notifications</Label><p className="text-xs text-muted-foreground">Send push notifications via Firebase Cloud Messaging.</p></div>
+                <div>
+                  <Label>Push Notifications</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Send push notifications via Firebase Cloud Messaging.
+                  </p>
+                </div>
                 <Switch checked={pushNotifications} onCheckedChange={setPushNotifications} />
               </div>
             </div>
             <div className="space-y-3 border-t pt-4">
               <h3 className="text-sm font-semibold">Alert Categories</h3>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Auction Alerts</Label><p className="text-xs text-muted-foreground">Bid placed, auction started, auction ended, winner declared.</p></div>
+                <div>
+                  <Label>Auction Alerts</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Bid placed, auction started, auction ended, winner declared.
+                  </p>
+                </div>
                 <Switch checked={auctionAlerts} onCheckedChange={setAuctionAlerts} />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Registration Alerts</Label><p className="text-xs text-muted-foreground">New vendor registration, KYB verification status changes.</p></div>
+                <div>
+                  <Label>Registration Alerts</Label>
+                  <p className="text-xs text-muted-foreground">
+                    New vendor registration, KYB verification status changes.
+                  </p>
+                </div>
                 <Switch checked={registrationAlerts} onCheckedChange={setRegistrationAlerts} />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Payment Alerts</Label><p className="text-xs text-muted-foreground">EMD deposits, refunds, wallet top-ups, payment failures.</p></div>
+                <div>
+                  <Label>Payment Alerts</Label>
+                  <p className="text-xs text-muted-foreground">
+                    EMD deposits, refunds, wallet top-ups, payment failures.
+                  </p>
+                </div>
                 <Switch checked={paymentAlerts} onCheckedChange={setPaymentAlerts} />
               </div>
             </div>
             <div className="flex justify-end border-t pt-4">
-              <Button onClick={handleSave} disabled={saving || loading} className="gap-2 bg-blue-600 text-white hover:bg-blue-700">
+              <Button
+                onClick={handleSave}
+                disabled={saving || loading}
+                className="gap-2 bg-blue-600 text-white hover:bg-blue-700"
+              >
                 {saved ? <CheckCircle2 className="h-4 w-4" /> : <Save className="h-4 w-4" />}
                 {saved ? "Saved" : "Save Notification Settings"}
               </Button>

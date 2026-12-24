@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -119,8 +120,8 @@ function LiveMonitor() {
     return new URLSearchParams(window.location.search).get("auction");
   });
   const [state, setState] = useState<LiveState | null>(null);
-  const [bids, setBids] = useState<any[]>([]);
-  const [readiness, setReadiness] = useState<any>(null);
+  const [bids, setBids] = useState<ApiRecord[]>([]);
+  const [readiness, setReadiness] = useState<ApiRecord | null>(null);
   const [offset, setOffset] = useState(0);
   const [clock, setClock] = useState(Date.now());
   const [loading, setLoading] = useState(false);
@@ -131,10 +132,19 @@ function LiveMonitor() {
 
   const loadAuctions = useCallback(async () => {
     setLoadError(null);
-    const response = await adminApi.getAuctions({ status: "published,approved,live", per_page: 50 });
+    const response = await adminApi.getAuctions({
+      status: "published,approved,live",
+      per_page: 50,
+    });
     const payload = response?.data ?? response;
-    const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : Array.isArray(payload?.auctions) ? payload.auctions : [];
-    const normalizedRows = rows.map((a: any) => ({
+    const rows = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.items)
+        ? payload.items
+        : Array.isArray(payload?.auctions)
+          ? payload.auctions
+          : [];
+    const normalizedRows = rows.map((a: ApiRecord) => ({
       code: a.code ?? a.id,
       title: a.title ?? "Untitled auction",
       company: a.company ?? a.customer_name ?? "—",
@@ -145,10 +155,15 @@ function LiveMonitor() {
       quantity: a.quantity ?? a.lot_quantity,
       image: a.image_url ?? a.cover_image_url ?? a.thumbnail_url ?? a.photos?.[0] ?? null,
     }));
-    const liveRows = normalizedRows.filter((a: AuctionSummary) => a.status.toLowerCase() === "live");
+    const liveRows = normalizedRows.filter(
+      (a: AuctionSummary) => a.status.toLowerCase() === "live",
+    );
     const visibleRows = liveRows.length > 0 ? liveRows : normalizedRows;
     setAuctions(visibleRows);
-    if ((!selected || !visibleRows.some((a: AuctionSummary) => a.code === selected)) && visibleRows[0]) {
+    if (
+      (!selected || !visibleRows.some((a: AuctionSummary) => a.code === selected)) &&
+      visibleRows[0]
+    ) {
       setSelected(visibleRows[0].code);
     }
   }, [selected]);
@@ -165,7 +180,15 @@ function LiveMonitor() {
       setState(next);
       setReadiness(readinessResponse?.data ?? readinessResponse);
       const bidPayload = bidsResponse?.data ?? bidsResponse;
-      setBids(Array.isArray(bidPayload) ? bidPayload : Array.isArray(bidPayload?.items) ? bidPayload.items : Array.isArray(bidPayload?.bids) ? bidPayload.bids : []);
+      setBids(
+        Array.isArray(bidPayload)
+          ? bidPayload
+          : Array.isArray(bidPayload?.items)
+            ? bidPayload.items
+            : Array.isArray(bidPayload?.bids)
+              ? bidPayload.bids
+              : [],
+      );
       if (next?.server_time) setOffset(new Date(next.server_time).getTime() - Date.now());
       setStale(false);
     } catch (error) {
@@ -217,13 +240,18 @@ function LiveMonitor() {
           <Radio className="mx-auto mb-4 h-10 w-10 text-cyan-400" />
           <p className="text-lg font-semibold text-white">No auction rooms available</p>
           <p className="mt-1 text-sm">
-            {loadError || "The live auction list will appear when the API returns published or live auctions."}
+            {loadError ||
+              "The live auction list will appear when the API returns published or live auctions."}
           </p>
           <Button
             variant="outline"
             size="sm"
             className="mt-4 border-slate-700 text-slate-200 hover:bg-slate-800"
-            onClick={() => void loadAuctions().catch((e) => setLoadError(e instanceof Error ? e.message : "Failed to load auctions."))}
+            onClick={() =>
+              void loadAuctions().catch((e) =>
+                setLoadError(e instanceof Error ? e.message : "Failed to load auctions."),
+              )
+            }
           >
             Retry connection
           </Button>
@@ -378,8 +406,16 @@ function LiveMonitor() {
                   </div>
                 </div>
                 <div className="relative grid grid-cols-2 gap-px border-t border-white/10 bg-white/10 sm:grid-cols-4">
-                  <DarkMetric icon={<Users />} label="Eligible" value={eligibleCount == null ? "—" : String(eligibleCount)} />
-                  <DarkMetric icon={<Wifi />} label="Connected" value={connectedCount == null ? "Unavailable" : String(connectedCount)} />
+                  <DarkMetric
+                    icon={<Users />}
+                    label="Eligible"
+                    value={eligibleCount == null ? "—" : String(eligibleCount)}
+                  />
+                  <DarkMetric
+                    icon={<Wifi />}
+                    label="Connected"
+                    value={connectedCount == null ? "Unavailable" : String(connectedCount)}
+                  />
                   <DarkMetric
                     icon={<Clock3 />}
                     label="Last bid"
@@ -510,12 +546,32 @@ function LiveMonitor() {
                   <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">
                     Frozen configuration
                   </div>
-                  <h3 className="mt-1 text-lg font-semibold text-white">Rules used by this auction</h3>
+                  <h3 className="mt-1 text-lg font-semibold text-white">
+                    Rules used by this auction
+                  </h3>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-                    <DarkInfo label="Initial slot" value={initialSlotMinutes == null ? "—" : `${initialSlotMinutes} min`} />
-                    <DarkInfo label="Continuation" value={continuationSlotMinutes == null ? "—" : `${continuationSlotMinutes} min`} />
-                    <DarkInfo label="Hard maximum" value={maximumDurationMinutes == null ? "—" : `${maximumDurationMinutes} min`} />
-                    <DarkInfo label="Bid cutoff" value={state?.configuration?.bid_cutoff_ms == null ? "—" : `${state.configuration.bid_cutoff_ms} ms`} />
+                    <DarkInfo
+                      label="Initial slot"
+                      value={initialSlotMinutes == null ? "—" : `${initialSlotMinutes} min`}
+                    />
+                    <DarkInfo
+                      label="Continuation"
+                      value={
+                        continuationSlotMinutes == null ? "—" : `${continuationSlotMinutes} min`
+                      }
+                    />
+                    <DarkInfo
+                      label="Hard maximum"
+                      value={maximumDurationMinutes == null ? "—" : `${maximumDurationMinutes} min`}
+                    />
+                    <DarkInfo
+                      label="Bid cutoff"
+                      value={
+                        state?.configuration?.bid_cutoff_ms == null
+                          ? "—"
+                          : `${state.configuration.bid_cutoff_ms} ms`
+                      }
+                    />
                     <DarkInfo label="Starting price" value={money(state?.starting_price_inr)} />
                     <DarkInfo label="Bid increment" value={money(state?.bid_increment_inr)} />
                   </div>
@@ -527,10 +583,17 @@ function LiveMonitor() {
                   <h3 className="mt-1 text-lg font-semibold text-white">Persisted transitions</h3>
                   <div className="mt-4 max-h-48 space-y-2 overflow-y-auto pr-1">
                     {(state?.slots ?? []).map((slot) => (
-                      <div key={slot.id} className="rounded-xl border border-white/10 bg-black/15 px-3 py-2 text-xs">
+                      <div
+                        key={slot.id}
+                        className="rounded-xl border border-white/10 bg-black/15 px-3 py-2 text-xs"
+                      >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-white">Slot {slot.sequence} · {slot.type}</span>
-                          <span className="uppercase tracking-wider text-slate-400">{slot.status}</span>
+                          <span className="font-semibold text-white">
+                            Slot {slot.sequence} · {slot.type}
+                          </span>
+                          <span className="uppercase tracking-wider text-slate-400">
+                            {slot.status}
+                          </span>
                         </div>
                         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-slate-500">
                           <span>{slot.bid_count ?? 0} bids</span>
@@ -539,7 +602,9 @@ function LiveMonitor() {
                         </div>
                       </div>
                     ))}
-                    {(state?.slots ?? []).length === 0 && <div className="text-sm text-slate-500">Slot history unavailable.</div>}
+                    {(state?.slots ?? []).length === 0 && (
+                      <div className="text-sm text-slate-500">Slot history unavailable.</div>
+                    )}
                   </div>
                 </div>
                 <div className="xl:col-span-2">
@@ -548,13 +613,24 @@ function LiveMonitor() {
                   </div>
                   <div className="mt-3 max-h-44 overflow-y-auto rounded-2xl border border-white/10">
                     {(state?.audit_events ?? []).map((event) => (
-                      <div key={event.id ?? `${event.action}-${event.at}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2 text-xs last:border-b-0">
+                      <div
+                        key={event.id ?? `${event.action}-${event.at}`}
+                        className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2 text-xs last:border-b-0"
+                      >
                         <span className="font-semibold text-white">{event.action}</span>
-                        <span className="text-slate-500">{event.user ?? "System"} · {event.role ?? "—"}</span>
-                        <span className="font-mono text-slate-500">{event.at ? new Date(event.at).toLocaleString() : "—"}</span>
+                        <span className="text-slate-500">
+                          {event.user ?? "System"} · {event.role ?? "—"}
+                        </span>
+                        <span className="font-mono text-slate-500">
+                          {event.at ? new Date(event.at).toLocaleString() : "—"}
+                        </span>
                       </div>
                     ))}
-                    {(state?.audit_events ?? []).length === 0 && <div className="px-3 py-5 text-center text-sm text-slate-500">No audit events returned for this auction.</div>}
+                    {(state?.audit_events ?? []).length === 0 && (
+                      <div className="px-3 py-5 text-center text-sm text-slate-500">
+                        No audit events returned for this auction.
+                      </div>
+                    )}
                   </div>
                 </div>
               </section>
@@ -649,7 +725,9 @@ function LiveMonitor() {
                           Continuation
                         </div>
                         <div className="mt-1 font-semibold text-white">
-                          {continuationSlotMinutes == null ? "—" : String(continuationSlotMinutes) + " min"}
+                          {continuationSlotMinutes == null
+                            ? "—"
+                            : String(continuationSlotMinutes) + " min"}
                         </div>
                       </div>
                       <div>
@@ -657,7 +735,9 @@ function LiveMonitor() {
                           Hard maximum
                         </div>
                         <div className="mt-1 font-semibold text-white">
-                          {maximumDurationMinutes == null ? "—" : String(maximumDurationMinutes / 60) + " hr"}
+                          {maximumDurationMinutes == null
+                            ? "—"
+                            : String(maximumDurationMinutes / 60) + " hr"}
                         </div>
                       </div>
                     </div>
@@ -677,11 +757,13 @@ function LiveMonitor() {
                         variant="outline"
                         disabled={loading || !reason.trim()}
                         onClick={() =>
-                          window.confirm("Close slot " + active.sequence + "? Reason: " + reason.trim())
-                            && busy(
-                              () => adminApi.closeSlot(selected, active.id, reason.trim()),
-                              "Current slot closed",
-                            )
+                          window.confirm(
+                            "Close slot " + active.sequence + "? Reason: " + reason.trim(),
+                          ) &&
+                          busy(
+                            () => adminApi.closeSlot(selected, active.id, reason.trim()),
+                            "Current slot closed",
+                          )
                         }
                         className="h-11 justify-start border-white/15 bg-white/5 text-white hover:bg-white/10"
                       >
@@ -721,7 +803,10 @@ function LiveMonitor() {
                             return;
                           }
                           if (window.confirm("Close this auction now? Reason: " + reason.trim()))
-                            busy(() => adminApi.closeAuction(selected, reason.trim()), "Auction closed");
+                            busy(
+                              () => adminApi.closeAuction(selected, reason.trim()),
+                              "Auction closed",
+                            );
                         }}
                         className="h-11 justify-start"
                       >

@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { useEffect, useState } from "react";
 import { adminApi } from "./api-client";
 
@@ -24,7 +25,7 @@ export function useExceptions(): Exception[] {
         const auctions = response?.data ?? response;
         const exc: Exception[] = [];
 
-        (auctions as any[]).forEach((a: any) => {
+        (auctions as ApiRecord[]).forEach((a: ApiRecord) => {
           // Low bids exception
           if (!a.bids_count || a.bids_count < 2) {
             exc.push({

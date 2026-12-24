@@ -32,7 +32,14 @@ function PlatformSettingsPage() {
   const [emdRequired, setEmdRequired] = useState(true);
   const [emdType, setEmdType] = useState("PERCENTAGE");
   const [emdFixedAmount, setEmdFixedAmount] = useState("0");
-  const [bankDetails, setBankDetails] = useState({ bank_name: "", account_name: "", account_number: "", ifsc: "", branch: "", address: "" });
+  const [bankDetails, setBankDetails] = useState({
+    bank_name: "",
+    account_name: "",
+    account_number: "",
+    ifsc: "",
+    branch: "",
+    address: "",
+  });
   const [auctionPayment, setAuctionPayment] = useState<Record<string, string>>({});
   const [loadingConfig, setLoadingConfig] = useState(true);
   const [savingConfig, setSavingConfig] = useState(false);
@@ -43,21 +50,37 @@ function PlatformSettingsPage() {
       .then((response) => {
         const config = response?.data ?? response;
         setAuctionPayment(config?.auction_payment_details ?? {});
-        if (config?.vendor_registration_fee !== undefined) setVendorRegistrationFee(String(config.vendor_registration_fee));
-        if (config?.web_registration_fee_required !== undefined) setWebRegistrationFeeRequired(Boolean(config.web_registration_fee_required));
-        if (config?.mobile_registration_fee_required !== undefined) setMobileRegistrationFeeRequired(Boolean(config.mobile_registration_fee_required));
+        if (config?.vendor_registration_fee !== undefined)
+          setVendorRegistrationFee(String(config.vendor_registration_fee));
+        if (config?.web_registration_fee_required !== undefined)
+          setWebRegistrationFeeRequired(Boolean(config.web_registration_fee_required));
+        if (config?.mobile_registration_fee_required !== undefined)
+          setMobileRegistrationFeeRequired(Boolean(config.mobile_registration_fee_required));
         if (config?.emd_percentage !== undefined) setEmdPercentage(String(config.emd_percentage));
-        if (config?.minimum_participants !== undefined) setMinimumParticipants(String(config.minimum_participants));
-        if (config?.initial_slot_minutes !== undefined) setInitialSlotMinutes(String(config.initial_slot_minutes));
-        if (config?.continuation_slot_minutes !== undefined) setContinuationSlotMinutes(String(config.continuation_slot_minutes));
+        if (config?.minimum_participants !== undefined)
+          setMinimumParticipants(String(config.minimum_participants));
+        if (config?.initial_slot_minutes !== undefined)
+          setInitialSlotMinutes(String(config.initial_slot_minutes));
+        if (config?.continuation_slot_minutes !== undefined)
+          setContinuationSlotMinutes(String(config.continuation_slot_minutes));
         if (config?.bid_cutoff_ms !== undefined) setBidCutoffMs(String(config.bid_cutoff_ms));
-        if (config?.maximum_auction_duration_minutes !== undefined) setMaximumAuctionDurationMinutes(String(config.maximum_auction_duration_minutes));
+        if (config?.maximum_auction_duration_minutes !== undefined)
+          setMaximumAuctionDurationMinutes(String(config.maximum_auction_duration_minutes));
         if (config?.rfq_mode) setRfqMode(config.rfq_mode);
         if (config?.rfq_benchmark_strategy) setRfqBenchmarkStrategy(config.rfq_benchmark_strategy);
         if (config?.emd_required !== undefined) setEmdRequired(Boolean(config.emd_required));
         if (config?.emd_type) setEmdType(config.emd_type);
-        if (config?.emd_fixed_amount !== undefined) setEmdFixedAmount(String(config.emd_fixed_amount));
-        if (config?.registration_bank_details) setBankDetails({ bank_name: String(config.registration_bank_details.bank_name ?? ""), account_name: String(config.registration_bank_details.account_name ?? ""), account_number: String(config.registration_bank_details.account_number ?? ""), ifsc: String(config.registration_bank_details.ifsc ?? ""), branch: String(config.registration_bank_details.branch ?? ""), address: String(config.registration_bank_details.address ?? "") });
+        if (config?.emd_fixed_amount !== undefined)
+          setEmdFixedAmount(String(config.emd_fixed_amount));
+        if (config?.registration_bank_details)
+          setBankDetails({
+            bank_name: String(config.registration_bank_details.bank_name ?? ""),
+            account_name: String(config.registration_bank_details.account_name ?? ""),
+            account_number: String(config.registration_bank_details.account_number ?? ""),
+            ifsc: String(config.registration_bank_details.ifsc ?? ""),
+            branch: String(config.registration_bank_details.branch ?? ""),
+            address: String(config.registration_bank_details.address ?? ""),
+          });
       })
       .catch(() => toast.error("Could not load platform settings from the API."))
       .finally(() => setLoadingConfig(false));
@@ -102,7 +125,12 @@ function PlatformSettingsPage() {
         registration_bank_ifsc: bankDetails.ifsc,
         registration_bank_branch: bankDetails.branch,
         registration_bank_address: bankDetails.address,
-        ...Object.fromEntries(Object.entries(auctionPayment).map(([key, value]) => [`auction_payment_${key}`, value.trim()])),
+        ...Object.fromEntries(
+          Object.entries(auctionPayment).map(([key, value]) => [
+            `auction_payment_${key}`,
+            value.trim(),
+          ]),
+        ),
       });
       setSaved(true);
       toast.success("Platform settings saved and synchronized with Laravel backend.");
@@ -127,28 +155,89 @@ function PlatformSettingsPage() {
       </CardHeader>
       <CardContent className="space-y-3 pt-4">
         <div className="space-y-1.5">
-          <Label htmlFor="api-url" className="text-xs font-medium">REST API Base URL</Label>
-          <Input id="api-url" value={apiUrl} onChange={(e) => setApiUrl(e.target.value)} placeholder="https://api.scrapifyauctions.com/api/v1" className="font-mono text-sm" />
+          <Label htmlFor="api-url" className="text-xs font-medium">
+            REST API Base URL
+          </Label>
+          <Input
+            id="api-url"
+            value={apiUrl}
+            onChange={(e) => setApiUrl(e.target.value)}
+            placeholder="https://api.scrapifyauctions.com/api/v1"
+            className="font-mono text-sm"
+          />
         </div>
         <div className="space-y-1.5 border-t pt-4">
-          <Label htmlFor="vendor-registration-fee" className="text-xs font-medium">Vendor Registration Fee (INR)</Label>
-          <Input id="vendor-registration-fee" type="number" min={0} step="0.01" value={vendorRegistrationFee} onChange={(e) => setVendorRegistrationFee(e.target.value)} disabled={loadingConfig} className="text-sm font-mono" />
-          <p className="text-xs text-muted-foreground">Server-authoritative one-time fee. The value in .env is only the initial fallback.</p>
+          <Label htmlFor="vendor-registration-fee" className="text-xs font-medium">
+            Vendor Registration Fee (INR)
+          </Label>
+          <Input
+            id="vendor-registration-fee"
+            type="number"
+            min={0}
+            step="0.01"
+            value={vendorRegistrationFee}
+            onChange={(e) => setVendorRegistrationFee(e.target.value)}
+            disabled={loadingConfig}
+            className="text-sm font-mono"
+          />
+          <p className="text-xs text-muted-foreground">
+            Server-authoritative one-time fee. The value in .env is only the initial fallback.
+          </p>
         </div>
         <div className="space-y-3 border-t pt-4">
-          <div><Label className="text-sm font-semibold">Manual registration bank transfer</Label><p className="text-xs text-muted-foreground">These details are shown to buyers and sellers when they submit their registration fee proof.</p></div>
+          <div>
+            <Label className="text-sm font-semibold">Manual registration bank transfer</Label>
+            <p className="text-xs text-muted-foreground">
+              These details are shown to buyers and sellers when they submit their registration fee
+              proof.
+            </p>
+          </div>
           <div className="grid gap-3 md:grid-cols-2">
-            {([['bank_name','Bank name'],['account_name','Account name'],['account_number','Account number'],['ifsc','IFSC'],['branch','Branch'],['address','Bank address']] as const).map(([key,label]) => <div className="space-y-1.5" key={key}><Label className="text-xs font-medium">{label}</Label><Input value={bankDetails[key]} onChange={(e) => setBankDetails((prev) => ({ ...prev, [key]: e.target.value }))} disabled={loadingConfig} /></div>)}
+            {(
+              [
+                ["bank_name", "Bank name"],
+                ["account_name", "Account name"],
+                ["account_number", "Account number"],
+                ["ifsc", "IFSC"],
+                ["branch", "Branch"],
+                ["address", "Bank address"],
+              ] as const
+            ).map(([key, label]) => (
+              <div className="space-y-1.5" key={key}>
+                <Label className="text-xs font-medium">{label}</Label>
+                <Input
+                  value={bankDetails[key]}
+                  onChange={(e) => setBankDetails((prev) => ({ ...prev, [key]: e.target.value }))}
+                  disabled={loadingConfig}
+                />
+              </div>
+            ))}
           </div>
         </div>
         <div className="space-y-3 border-t pt-4">
           <h3 className="text-sm font-semibold">Auction order payment instructions</h3>
-          <p className="text-xs text-muted-foreground">Enter the verified receiving account and UPI details. The QR must point to the same verified recipient.</p>
+          <p className="text-xs text-muted-foreground">
+            Enter the verified receiving account and UPI details. The QR must point to the same
+            verified recipient.
+          </p>
           <div className="grid gap-3 md:grid-cols-2">
-            {Object.entries({ bank_name: "Bank name", account_name: "Account holder", account_number: "Account number", ifsc: "IFSC", upi_id: "UPI / QR ID", qr_url: "QR image HTTPS URL" }).map(([key, label]) => (
+            {Object.entries({
+              bank_name: "Bank name",
+              account_name: "Account holder",
+              account_number: "Account number",
+              ifsc: "IFSC",
+              upi_id: "UPI / QR ID",
+              qr_url: "QR image HTTPS URL",
+            }).map(([key, label]) => (
               <label className="space-y-1.5 text-xs" key={key}>
                 {label}
-                <Input value={auctionPayment[key] ?? ""} disabled={loadingConfig} onChange={(event) => setAuctionPayment({ ...auctionPayment, [key]: event.target.value })} />
+                <Input
+                  value={auctionPayment[key] ?? ""}
+                  disabled={loadingConfig}
+                  onChange={(event) =>
+                    setAuctionPayment({ ...auctionPayment, [key]: event.target.value })
+                  }
+                />
               </label>
             ))}
           </div>
@@ -157,48 +246,121 @@ function PlatformSettingsPage() {
           <div className="flex items-center justify-between rounded-lg border p-3">
             <div>
               <Label>Require web registration fee</Label>
-              <p className="text-xs text-muted-foreground">Keep bank-transfer payment proof required on the website.</p>
+              <p className="text-xs text-muted-foreground">
+                Keep bank-transfer payment proof required on the website.
+              </p>
             </div>
-            <Switch checked={webRegistrationFeeRequired} onCheckedChange={setWebRegistrationFeeRequired} disabled={loadingConfig} />
+            <Switch
+              checked={webRegistrationFeeRequired}
+              onCheckedChange={setWebRegistrationFeeRequired}
+              disabled={loadingConfig}
+            />
           </div>
           <div className="flex items-center justify-between rounded-lg border p-3">
             <div>
               <Label>Require mobile registration fee</Label>
-              <p className="text-xs text-muted-foreground">Enable this when the mobile app is ready for paid registration.</p>
+              <p className="text-xs text-muted-foreground">
+                Enable this when the mobile app is ready for paid registration.
+              </p>
             </div>
-            <Switch checked={mobileRegistrationFeeRequired} onCheckedChange={setMobileRegistrationFeeRequired} disabled={loadingConfig} />
+            <Switch
+              checked={mobileRegistrationFeeRequired}
+              onCheckedChange={setMobileRegistrationFeeRequired}
+              disabled={loadingConfig}
+            />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="emd-percentage" className="text-xs font-medium">EMD (%)</Label>
-            <Input id="emd-percentage" type="number" min={0} max={100} step={0.1} value={emdPercentage} onChange={(e) => setEmdPercentage(e.target.value)} disabled={loadingConfig} />
+            <Label htmlFor="emd-percentage" className="text-xs font-medium">
+              EMD (%)
+            </Label>
+            <Input
+              id="emd-percentage"
+              type="number"
+              min={0}
+              max={100}
+              step={0.1}
+              value={emdPercentage}
+              onChange={(e) => setEmdPercentage(e.target.value)}
+              disabled={loadingConfig}
+            />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="minimum-participants" className="text-xs font-medium">Minimum Participants</Label>
-            <Input id="minimum-participants" type="number" min={1} value={minimumParticipants} onChange={(e) => setMinimumParticipants(e.target.value)} disabled={loadingConfig} />
+            <Label htmlFor="minimum-participants" className="text-xs font-medium">
+              Minimum Participants
+            </Label>
+            <Input
+              id="minimum-participants"
+              type="number"
+              min={1}
+              value={minimumParticipants}
+              onChange={(e) => setMinimumParticipants(e.target.value)}
+              disabled={loadingConfig}
+            />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="initial-slot" className="text-xs font-medium">Initial Slot (minutes)</Label>
-            <Input id="initial-slot" type="number" min={1} value={initialSlotMinutes} onChange={(e) => setInitialSlotMinutes(e.target.value)} disabled={loadingConfig} />
+            <Label htmlFor="initial-slot" className="text-xs font-medium">
+              Initial Slot (minutes)
+            </Label>
+            <Input
+              id="initial-slot"
+              type="number"
+              min={1}
+              value={initialSlotMinutes}
+              onChange={(e) => setInitialSlotMinutes(e.target.value)}
+              disabled={loadingConfig}
+            />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="continuation-slot" className="text-xs font-medium">Continuation Slot (minutes)</Label>
-            <Input id="continuation-slot" type="number" min={1} value={continuationSlotMinutes} onChange={(e) => setContinuationSlotMinutes(e.target.value)} disabled={loadingConfig} />
+            <Label htmlFor="continuation-slot" className="text-xs font-medium">
+              Continuation Slot (minutes)
+            </Label>
+            <Input
+              id="continuation-slot"
+              type="number"
+              min={1}
+              value={continuationSlotMinutes}
+              onChange={(e) => setContinuationSlotMinutes(e.target.value)}
+              disabled={loadingConfig}
+            />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="bid-cutoff" className="text-xs font-medium">Bid Cutoff (ms)</Label>
-            <Input id="bid-cutoff" type="number" min={0} value={bidCutoffMs} onChange={(e) => setBidCutoffMs(e.target.value)} disabled={loadingConfig} />
+            <Label htmlFor="bid-cutoff" className="text-xs font-medium">
+              Bid Cutoff (ms)
+            </Label>
+            <Input
+              id="bid-cutoff"
+              type="number"
+              min={0}
+              value={bidCutoffMs}
+              onChange={(e) => setBidCutoffMs(e.target.value)}
+              disabled={loadingConfig}
+            />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="max-duration" className="text-xs font-medium">Maximum Duration (minutes)</Label>
-            <Input id="max-duration" type="number" min={1} value={maximumAuctionDurationMinutes} onChange={(e) => setMaximumAuctionDurationMinutes(e.target.value)} disabled={loadingConfig} />
+            <Label htmlFor="max-duration" className="text-xs font-medium">
+              Maximum Duration (minutes)
+            </Label>
+            <Input
+              id="max-duration"
+              type="number"
+              min={1}
+              value={maximumAuctionDurationMinutes}
+              onChange={(e) => setMaximumAuctionDurationMinutes(e.target.value)}
+              disabled={loadingConfig}
+            />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 border-t pt-3">
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">RFQ Mode</Label>
-            <select value={rfqMode} onChange={(e) => setRfqMode(e.target.value)} disabled={loadingConfig} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+            <select
+              value={rfqMode}
+              onChange={(e) => setRfqMode(e.target.value)}
+              disabled={loadingConfig}
+              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
               <option value="DOCUMENT">Document</option>
               <option value="DISCOVERY_ROUND">Discovery Round</option>
               <option value="HYBRID">Hybrid</option>
@@ -206,7 +368,12 @@ function PlatformSettingsPage() {
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">RFQ Benchmark</Label>
-            <select value={rfqBenchmarkStrategy} onChange={(e) => setRfqBenchmarkStrategy(e.target.value)} disabled={loadingConfig} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+            <select
+              value={rfqBenchmarkStrategy}
+              onChange={(e) => setRfqBenchmarkStrategy(e.target.value)}
+              disabled={loadingConfig}
+              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
               <option value="HIGHEST_VALID">Highest Valid</option>
               <option value="LOWEST_VALID">Lowest Valid</option>
               <option value="AVERAGE">Average</option>
@@ -224,22 +391,45 @@ function PlatformSettingsPage() {
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">EMD Type</Label>
-            <select value={emdType} onChange={(e) => setEmdType(e.target.value)} disabled={loadingConfig} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+            <select
+              value={emdType}
+              onChange={(e) => setEmdType(e.target.value)}
+              disabled={loadingConfig}
+              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
               <option value="PERCENTAGE">Percentage</option>
               <option value="FIXED">Fixed Amount</option>
             </select>
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">Fixed EMD (₹)</Label>
-            <Input type="number" min={0} value={emdFixedAmount} onChange={(e) => setEmdFixedAmount(e.target.value)} disabled={loadingConfig} />
+            <Input
+              type="number"
+              min={0}
+              value={emdFixedAmount}
+              onChange={(e) => setEmdFixedAmount(e.target.value)}
+              disabled={loadingConfig}
+            />
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="ws-url" className="text-xs font-medium">WebSocket / Reverb Cluster URL</Label>
-          <Input id="ws-url" value={wsUrl} onChange={(e) => setWsUrl(e.target.value)} placeholder="wss://api.scrapifyauctions.com/app" className="font-mono text-sm" />
+          <Label htmlFor="ws-url" className="text-xs font-medium">
+            WebSocket / Reverb Cluster URL
+          </Label>
+          <Input
+            id="ws-url"
+            value={wsUrl}
+            onChange={(e) => setWsUrl(e.target.value)}
+            placeholder="wss://api.scrapifyauctions.com/app"
+            className="font-mono text-sm"
+          />
         </div>
         <div className="flex justify-end border-t pt-4">
-          <Button onClick={handleSave} disabled={savingConfig || loadingConfig} className="gap-2 bg-[color:var(--navy)] text-white hover:brightness-110">
+          <Button
+            onClick={handleSave}
+            disabled={savingConfig || loadingConfig}
+            className="gap-2 bg-[color:var(--navy)] text-white hover:brightness-110"
+          >
             {saved ? <CheckCircle2 className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             {saved ? "Saved" : "Save Backend Settings"}
           </Button>

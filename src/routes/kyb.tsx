@@ -1,6 +1,15 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, CheckCircle2, Clock3, Fingerprint, RefreshCw, Search, ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  Building2,
+  CheckCircle2,
+  Clock3,
+  Fingerprint,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,11 +19,13 @@ import { adminApi } from "@/lib/api-client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/kyb")({
-  head: () => ({ meta: [{ title: "Business Verification — Scrapify Operations Console" }] }), component: KybPage });
+  head: () => ({ meta: [{ title: "Business Verification — Scrapify Operations Console" }] }),
+  component: KybPage,
+});
 
 function KybPage() {
-  const [rows, setRows] = useState<any[]>([]);
-  const [selected, setSelected] = useState<any>(null);
+  const [rows, setRows] = useState<ApiRecord[]>([]);
+  const [selected, setSelected] = useState<ApiRecord | null>(null);
   const [search, setSearch] = useState("");
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
@@ -25,10 +36,10 @@ function KybPage() {
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const [approvingGstin, setApprovingGstin] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async (query = "") => {
     setLoading(true);
     try {
-      const response = await adminApi.getKyb({ search: search || undefined, per_page: 50 });
+      const response = await adminApi.getKyb({ search: query || undefined, per_page: 50 });
       const payload = response.data;
       setRows(Array.isArray(payload) ? payload : (payload?.data ?? payload?.items ?? []));
     } catch (error) {
@@ -36,11 +47,11 @@ function KybPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
 
   const act = async (kind: "approve" | "reject" | "reverify" | "staging") => {
     if (!selected || reason.trim().length < 8) {
@@ -56,13 +67,13 @@ function KybPage() {
       toast.success("KYB decision recorded");
       setSelected(null);
       setReason("");
-      await load();
+      await load(search);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Action failed");
     }
   };
 
-  const selectRecord = async (row: any) => {
+  const selectRecord = async (row: ApiRecord) => {
     setSelected(row);
     setGstin(row.gstin ?? "");
     setReason("");
@@ -88,13 +99,18 @@ function KybPage() {
     }
     setApprovingGstin(true);
     try {
-      const response = await adminApi.approveSellerGstinManually(selected.id, gstin, reason.trim(), evidence.trim());
-      setSelected((current: any) => ({ ...current, ...(response?.data ?? response) }));
+      const response = await adminApi.approveSellerGstinManually(
+        selected.id,
+        gstin,
+        reason.trim(),
+        evidence.trim(),
+      );
+      setSelected((current: ApiRecord) => ({ ...current, ...(response?.data ?? response) }));
       setReason("");
       setEvidence("");
       setReviewConfirmed(false);
       toast.success("Manual GST approval recorded.");
-      await load();
+      await load(search);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Manual GST approval failed.");
     } finally {
@@ -103,7 +119,11 @@ function KybPage() {
   };
 
   const verifySellerGstin = async () => {
-    if (!selected || reason.trim().length < 8 || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) {
+    if (
+      !selected ||
+      reason.trim().length < 8 ||
+      !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)
+    ) {
       toast.error("Enter a valid GSTIN and an audit reason of at least 8 characters.");
       return;
     }
@@ -116,9 +136,9 @@ function KybPage() {
       } else {
         toast.error(`GSTIN verification returned ${result.gstin_status ?? "an unknown status"}.`);
       }
-      setSelected((current: any) => ({ ...current, ...result }));
+      setSelected((current: ApiRecord) => ({ ...current, ...result }));
       setReason("");
-      await load();
+      await load(search);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "GSTIN verification failed.");
     } finally {
@@ -142,20 +162,20 @@ function KybPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Enter") void load();
+                if (event.key === "Enter") void load(search);
               }}
               placeholder="Search GSTIN or masked account"
               aria-label="Search GSTIN or masked account"
             />
           </div>
-          <Button className="shrink-0" onClick={() => void load()} disabled={loading}>
+          <Button className="shrink-0" onClick={() => void load(search)} disabled={loading}>
             <Search className="mr-2 size-4" />
             Search
           </Button>
           <Button
             variant="outline"
             className="shrink-0"
-            onClick={() => void load()}
+            onClick={() => void load(search)}
             disabled={loading}
           >
             <RefreshCw className={`mr-2 size-4 ${loading ? "animate-spin" : ""}`} />
@@ -377,7 +397,7 @@ function KybPage() {
               <div className="mt-4 rounded-xl border p-4 text-sm">
                 <p className="font-semibold">Verification history</p>
                 <div className="mt-3 space-y-2">
-                  {selected.history.map((entry: any) => (
+                  {selected.history.map((entry: ApiRecord) => (
                     <div
                       key={entry.id}
                       className="flex items-center justify-between gap-3 border-b pb-2 last:border-b-0 last:pb-0"
@@ -394,38 +414,69 @@ function KybPage() {
               </div>
             )}
 
-            {selected.role_type === "seller" && !["GSTIN_VERIFIED", "GSTIN_MANUALLY_VERIFIED"].includes(selected.gstin_status) && (
-              <div className="mt-4 grid gap-2 rounded-xl border p-4">
-                <p className="font-semibold">Verify seller GSTIN</p>
-                <p className="text-xs text-muted-foreground">Check the seller’s registered GSTIN and legal business name. Enter the audit reason below, then verify with the configured provider.</p>
-                <Input
-                  value={gstin}
-                  onChange={(event) => setGstin(event.target.value.toUpperCase().replace(/\s/g, ""))}
-                  maxLength={15}
-                  readOnly={Boolean(selected.gstin)}
-                  placeholder="15-character GSTIN"
-                  aria-label="Seller GSTIN"
-                />
-                <Button disabled={verifyingGstin || loadingDetail} onClick={() => void verifySellerGstin()}>
-                  {verifyingGstin ? "Verifying…" : "Verify seller GSTIN"}
-                </Button>
-              </div>
-            )}
+            {selected.role_type === "seller" &&
+              !["GSTIN_VERIFIED", "GSTIN_MANUALLY_VERIFIED"].includes(selected.gstin_status) && (
+                <div className="mt-4 grid gap-2 rounded-xl border p-4">
+                  <p className="font-semibold">Verify seller GSTIN</p>
+                  <p className="text-xs text-muted-foreground">
+                    Check the seller’s registered GSTIN and legal business name. Enter the audit
+                    reason below, then verify with the configured provider.
+                  </p>
+                  <Input
+                    value={gstin}
+                    onChange={(event) =>
+                      setGstin(event.target.value.toUpperCase().replace(/\s/g, ""))
+                    }
+                    maxLength={15}
+                    readOnly={Boolean(selected.gstin)}
+                    placeholder="15-character GSTIN"
+                    aria-label="Seller GSTIN"
+                  />
+                  <Button
+                    disabled={verifyingGstin || loadingDetail}
+                    onClick={() => void verifySellerGstin()}
+                  >
+                    {verifyingGstin ? "Verifying…" : "Verify seller GSTIN"}
+                  </Button>
+                </div>
+              )}
             {selected.gst_manual_approval_available && (
               <div className="mt-4 grid gap-3 rounded-xl border p-4">
                 <p className="font-semibold">Manual GST approval</p>
-                <p className="text-xs text-muted-foreground">When the provider is unavailable, check the GSTIN and legal name against official registration evidence before approving. Bank verification remains separate.</p>
-                <Input value={evidence} onChange={(event) => setEvidence(event.target.value)}
-                  placeholder="Evidence reference or official record reference" aria-label="GST evidence reference" maxLength={200} />
+                <p className="text-xs text-muted-foreground">
+                  When the provider is unavailable, check the GSTIN and legal name against official
+                  registration evidence before approving. Bank verification remains separate.
+                </p>
+                <Input
+                  value={evidence}
+                  onChange={(event) => setEvidence(event.target.value)}
+                  placeholder="Evidence reference or official record reference"
+                  aria-label="GST evidence reference"
+                  maxLength={200}
+                />
                 <label className="flex items-start gap-2 text-sm">
-                  <input type="checkbox" checked={reviewConfirmed} onChange={(event) => setReviewConfirmed(event.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={reviewConfirmed}
+                    onChange={(event) => setReviewConfirmed(event.target.checked)}
+                  />
                   I reviewed the official GST registration evidence for this seller.
                 </label>
-                <Button disabled={approvingGstin || loadingDetail || !reviewConfirmed || evidence.trim().length < 8 || reason.trim().length < 8}
-                  onClick={() => void approveSellerGstin()}>
+                <Button
+                  disabled={
+                    approvingGstin ||
+                    loadingDetail ||
+                    !reviewConfirmed ||
+                    evidence.trim().length < 8 ||
+                    reason.trim().length < 8
+                  }
+                  onClick={() => void approveSellerGstin()}
+                >
                   {approvingGstin ? "Approving…" : "Approve GST manually"}
                 </Button>
-                <p className="text-xs text-muted-foreground">Enter the mandatory audit reason below before approving.</p>
+                <p className="text-xs text-muted-foreground">
+                  Enter the mandatory audit reason below before approving.
+                </p>
               </div>
             )}
             <Textarea

@@ -63,23 +63,28 @@ import { MaterialChip, VendorStatusBadge } from "./vendors.index";
 
 function bankNameFromIfsc(ifsc?: string) {
   const prefix = ifsc?.trim().slice(0, 4).toUpperCase();
-  return {
-    SBIN: "State Bank of India (SBI)",
-    HDFC: "HDFC Bank",
-    ICIC: "ICICI Bank",
-    UTIB: "Axis Bank",
-    KKBK: "Kotak Mahindra Bank",
-    PUNB: "Punjab National Bank",
-    CNRB: "Canara Bank",
-    BARB: "Bank of Baroda",
-  }[prefix ?? ""] ?? "";
+  return (
+    {
+      SBIN: "State Bank of India (SBI)",
+      HDFC: "HDFC Bank",
+      ICIC: "ICICI Bank",
+      UTIB: "Axis Bank",
+      KKBK: "Kotak Mahindra Bank",
+      PUNB: "Punjab National Bank",
+      CNRB: "Canara Bank",
+      BARB: "Bank of Baroda",
+    }[prefix ?? ""] ?? ""
+  );
 }
 
 export const Route = createFileRoute("/vendors/$id")({
   head: () => ({
     meta: [
       { title: "Vendor KYC Review — Scrapify Admin Console" },
-      { name: "description", content: "Review and verify enterprise KYC, legal documents, GSTIN, and bank accounts." },
+      {
+        name: "description",
+        content: "Review and verify enterprise KYC, legal documents, GSTIN, and bank accounts.",
+      },
     ],
   }),
   component: VendorDetail,
@@ -110,7 +115,9 @@ function VendorDetail() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewMime, setPreviewMime] = useState<string | null>(null);
   const [documentBusy, setDocumentBusy] = useState<string | null>(null);
-  const [documentBusyAction, setDocumentBusyAction] = useState<"view" | "download" | "upload" | null>(null);
+  const [documentBusyAction, setDocumentBusyAction] = useState<
+    "view" | "download" | "upload" | null
+  >(null);
   const [docAction, setDocAction] = useState<"approved" | "rejected">("approved");
   const [docRemark, setDocRemark] = useState("");
 
@@ -118,7 +125,9 @@ function VendorDetail() {
     return (
       <>
         <PageHeader title="Vendor KYC Verification" />
-        <div className="card-premium p-12 text-center text-muted-foreground">Loading vendor details &amp; audit records...</div>
+        <div className="card-premium p-12 text-center text-muted-foreground">
+          Loading vendor details &amp; audit records...
+        </div>
       </>
     );
   }
@@ -128,11 +137,21 @@ function VendorDetail() {
       <>
         <PageHeader title="Vendor KYC Verification" />
         <div className="card-premium p-12 text-center text-muted-foreground">
-          <p>{error ? `Unable to load vendor application: ${error.message}` : "Vendor application not found."}</p>
+          <p>
+            {error
+              ? `Unable to load vendor application: ${error.message}`
+              : "Vendor application not found."}
+          </p>
           <div className="mt-4">
             <div className="flex justify-center gap-2">
-              {error && <Button variant="outline" onClick={() => void refetch()}>Retry</Button>}
-              <Button asChild variant="outline"><Link to="/vendors">Back to Vendor List</Link></Button>
+              {error && (
+                <Button variant="outline" onClick={() => void refetch()}>
+                  Retry
+                </Button>
+              )}
+              <Button asChild variant="outline">
+                <Link to="/vendors">Back to Vendor List</Link>
+              </Button>
             </div>
           </div>
         </div>
@@ -158,9 +177,13 @@ function VendorDetail() {
 
   async function confirmApprove() {
     const currentVendor = vendor!;
-    const unverifiedDocuments = currentVendor.documents.filter((document) => document.status !== "approved");
+    const unverifiedDocuments = currentVendor.documents.filter(
+      (document) => document.status !== "approved",
+    );
     if (currentVendor.userRole === "seller" && unverifiedDocuments.length > 0) {
-      toast.error("Every submitted seller document must be individually approved before vendor approval.");
+      toast.error(
+        "Every submitted seller document must be individually approved before vendor approval.",
+      );
       return;
     }
     if (currentVendor.userRole === "seller" && !registrationFeePaid) {
@@ -174,12 +197,13 @@ function VendorDetail() {
         verification_remarks: verificationRemarks.trim() || undefined,
       });
       toast.success(`${vendor!.companyName} Approved`, {
-        description: "KYC approved and wallet provisioned. Account is now eligible for live auctions.",
+        description:
+          "KYC approved and wallet provisioned. Account is now eligible for live auctions.",
       });
       setApproveOpen(false);
       await refetch();
-    } catch (err: any) {
-      toast.error(err?.message ?? "Failed to approve vendor");
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : undefined) ?? "Failed to approve vendor");
     } finally {
       setActing(false);
     }
@@ -196,8 +220,8 @@ function VendorDetail() {
       setRejectOpen(false);
       setReason("");
       refetch();
-    } catch (err: any) {
-      toast.error(err?.message ?? "Failed to reject vendor");
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : undefined) ?? "Failed to reject vendor");
     } finally {
       setActing(false);
     }
@@ -212,8 +236,8 @@ function VendorDetail() {
       setSuspendOpen(false);
       setSuspendReason("");
       refetch();
-    } catch (err: any) {
-      toast.error(err?.message ?? "Failed to suspend vendor");
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : undefined) ?? "Failed to suspend vendor");
     } finally {
       setActing(false);
     }
@@ -259,12 +283,17 @@ function VendorDetail() {
 
   async function verifyRegistrationPayment(status: "verified" | "rejected") {
     if (!vendor) return;
-    const reason = status === "rejected" ? window.prompt("Reason for rejecting this payment proof:") : undefined;
+    const reason =
+      status === "rejected" ? window.prompt("Reason for rejecting this payment proof:") : undefined;
     if (status === "rejected" && !reason?.trim()) return;
     setActing(true);
     try {
       await adminApi.verifyVendorRegistrationPayment(vendor.code, status, reason ?? undefined);
-      toast.success(status === "verified" ? "Payment verified and reference generated." : "Payment proof rejected.");
+      toast.success(
+        status === "verified"
+          ? "Payment verified and reference generated."
+          : "Payment proof rejected.",
+      );
       refetch();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to update payment status.");
@@ -358,8 +387,10 @@ function VendorDetail() {
       setDocReviewOpen(false);
       setSelectedDoc(null);
       await refetch();
-    } catch (err: any) {
-      toast.error(err?.message ?? "Failed to update document review");
+    } catch (err: unknown) {
+      toast.error(
+        (err instanceof Error ? err.message : undefined) ?? "Failed to update document review",
+      );
     } finally {
       setActing(false);
     }
@@ -453,7 +484,10 @@ function VendorDetail() {
           <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-bold text-sm">KYC Application Rejected</p>
-            <p className="text-xs">{vendor.rejectionReason || "Application did not meet compliance verification requirements."}</p>
+            <p className="text-xs">
+              {vendor.rejectionReason ||
+                "Application did not meet compliance verification requirements."}
+            </p>
           </div>
         </div>
       )}
@@ -463,7 +497,10 @@ function VendorDetail() {
           <Ban className="h-5 w-5 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-bold text-sm">Account Suspended</p>
-            <p className="text-xs">{vendor.suspensionReason || "Vendor is temporarily barred from auction participation."}</p>
+            <p className="text-xs">
+              {vendor.suspensionReason ||
+                "Vendor is temporarily barred from auction participation."}
+            </p>
           </div>
         </div>
       )}
@@ -479,49 +516,130 @@ function VendorDetail() {
               Payment status and pricing snapshot for this vendor registration.
             </p>
           </div>
-          <Badge variant="outline" className={registrationFeePaid ? "border-emerald-300 text-emerald-600" : registrationFeePending ? "border-amber-300 text-amber-600" : "text-muted-foreground"}>
+          <Badge
+            variant="outline"
+            className={
+              registrationFeePaid
+                ? "border-emerald-300 text-emerald-600"
+                : registrationFeePending
+                  ? "border-amber-300 text-amber-600"
+                  : "text-muted-foreground"
+            }
+          >
             {registrationFeePaid ? "PAID" : registrationFeePending ? "PENDING" : "NOT PAID"}
           </Badge>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ReadField label="Amount Paid" value={registrationFeePaid && paymentAmount !== null && paymentAmount !== undefined ? `₹${Number(paymentAmount).toLocaleString("en-IN")}` : "—"} />
+          <ReadField
+            label="Amount Paid"
+            value={
+              registrationFeePaid && paymentAmount !== null && paymentAmount !== undefined
+                ? `₹${Number(paymentAmount).toLocaleString("en-IN")}`
+                : "—"
+            }
+          />
           <ReadField label="Payment Method" value={registrationPayment.method || "—"} />
           <ReadField label="Offer Used" value={registrationPayment.offerCode || "No offer"} />
           <ReadField label="Payment Reference" value={registrationPayment.reference || "—"} mono />
         </div>
         <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-          <ReadField label="Transaction ID" value={registrationPayment.transactionId || "Not provided"} mono />
-          <ReadField label="Gateway" value={registrationPayment.gateway || "Manual bank transfer"} />
-          <ReadField label="Paid date" value={registrationPayment.paidAt ? new Date(registrationPayment.paidAt).toLocaleString() : "Pending verification"} />
-          <ReadField label="Verification reference" value={registrationPayment.verificationReference || "Generated after approval"} mono />
+          <ReadField
+            label="Transaction ID"
+            value={registrationPayment.transactionId || "Not provided"}
+            mono
+          />
+          <ReadField
+            label="Gateway"
+            value={registrationPayment.gateway || "Manual bank transfer"}
+          />
+          <ReadField
+            label="Paid date"
+            value={
+              registrationPayment.paidAt
+                ? new Date(registrationPayment.paidAt).toLocaleString()
+                : "Pending verification"
+            }
+          />
+          <ReadField
+            label="Verification reference"
+            value={registrationPayment.verificationReference || "Generated after approval"}
+            mono
+          />
         </div>
-        {registrationPayment.baseAmount !== null && registrationPayment.baseAmount !== undefined && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Fee ₹{Number(registrationPayment.baseAmount).toLocaleString("en-IN")}
-            {registrationPayment.discountAmount ? ` · Discount ₹${Number(registrationPayment.discountAmount).toLocaleString("en-IN")}` : ""}
-            {registrationPayment.gateway ? ` · Gateway: ${registrationPayment.gateway}` : ""}
-          </p>
-        )}
+        {registrationPayment.baseAmount !== null &&
+          registrationPayment.baseAmount !== undefined && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Fee ₹{Number(registrationPayment.baseAmount).toLocaleString("en-IN")}
+              {registrationPayment.discountAmount
+                ? ` · Discount ₹${Number(registrationPayment.discountAmount).toLocaleString("en-IN")}`
+                : ""}
+              {registrationPayment.gateway ? ` · Gateway: ${registrationPayment.gateway}` : ""}
+            </p>
+          )}
         {registrationFeeUnpaid && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/20">
             <div>
               <p className="font-semibold text-amber-800 dark:text-amber-300">
-                {registrationFeePending ? "Registration payment is pending" : "Registration fee has not been paid"}
+                {registrationFeePending
+                  ? "Registration payment is pending"
+                  : "Registration fee has not been paid"}
               </p>
-              <p className="text-xs text-amber-700/80 dark:text-amber-400">Send the payment instructions to {vendor.registeredEmail || vendor.email}.</p>
+              <p className="text-xs text-amber-700/80 dark:text-amber-400">
+                Send the payment instructions to {vendor.registeredEmail || vendor.email}.
+              </p>
             </div>
-            <Button type="button" size="sm" variant="outline" onClick={emailRegistrationPayment} disabled={emailingPayment} className="gap-1.5 border-amber-300 text-amber-800 hover:bg-amber-100 dark:text-amber-300">
-              {emailingPayment ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={emailRegistrationPayment}
+              disabled={emailingPayment}
+              className="gap-1.5 border-amber-300 text-amber-800 hover:bg-amber-100 dark:text-amber-300"
+            >
+              {emailingPayment ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Mail className="h-4 w-4" />
+              )}
               {emailingPayment ? "Sending…" : "Email payment instructions"}
             </Button>
           </div>
         )}
         {registrationPayment.proofUrl && registrationPayment.status === "pending" && (
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm">
-            <span className="font-semibold text-blue-800">Payment screenshot submitted for review.</span>
-            <Button size="sm" variant="outline" onClick={openRegistrationPaymentProof} disabled={acting || documentBusy === "payment-proof"}>{documentBusy === "payment-proof" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />} View proof</Button>
-            <Button size="sm" onClick={() => verifyRegistrationPayment("verified")} disabled={acting} className="ml-auto gap-1"><Check className="h-4 w-4" /> Verify payment</Button>
-            <Button size="sm" variant="outline" onClick={() => verifyRegistrationPayment("rejected")} disabled={acting} className="gap-1 text-destructive"><X className="h-4 w-4" /> Reject proof</Button>
+            <span className="font-semibold text-blue-800">
+              Payment screenshot submitted for review.
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={openRegistrationPaymentProof}
+              disabled={acting || documentBusy === "payment-proof"}
+            >
+              {documentBusy === "payment-proof" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}{" "}
+              View proof
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => verifyRegistrationPayment("verified")}
+              disabled={acting}
+              className="ml-auto gap-1"
+            >
+              <Check className="h-4 w-4" /> Verify payment
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => verifyRegistrationPayment("rejected")}
+              disabled={acting}
+              className="gap-1 text-destructive"
+            >
+              <X className="h-4 w-4" /> Reject proof
+            </Button>
           </div>
         )}
       </section>
@@ -534,7 +652,9 @@ function VendorDetail() {
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <div className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-amber-500" />
-                <h2 className="font-display text-xl font-bold text-foreground">Business &amp; Legal Entity Profile</h2>
+                <h2 className="font-display text-xl font-bold text-foreground">
+                  Business &amp; Legal Entity Profile
+                </h2>
               </div>
               <Badge variant="outline" className={vendorStatusTone(vendor.status)}>
                 {vendor.status}
@@ -546,8 +666,14 @@ function VendorDetail() {
               <ReadField label="Trade Name" value={vendor.tradeName || "—"} />
               <ReadField label="Entity Type" value={vendor.businessType || "Private Limited"} />
               <ReadField label="Corporate CIN / Reg No." value={vendor.cinNumber || "—"} mono />
-              <ReadField label="Annual Scrap Turnover" value={vendor.turnoverBand || "Not provided"} />
-              <ReadField label="Years in Business" value={vendor.yearsInBusiness || "1 - 3 Years"} />
+              <ReadField
+                label="Annual Scrap Turnover"
+                value={vendor.turnoverBand || "Not provided"}
+              />
+              <ReadField
+                label="Years in Business"
+                value={vendor.yearsInBusiness || "1 - 3 Years"}
+              />
             </div>
 
             <div className="pt-2 border-t border-border/50">
@@ -556,7 +682,10 @@ function VendorDetail() {
                 value={
                   <span className="flex items-start gap-1.5">
                     <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                    {vendor.addressLine1 || vendor.address || vendor.location || "Registered address on file"}
+                    {vendor.addressLine1 ||
+                      vendor.address ||
+                      vendor.location ||
+                      "Registered address on file"}
                     {vendor.city ? `, ${vendor.city}` : ""}
                     {vendor.state ? `, ${vendor.state}` : ""}
                     {vendor.pincode ? ` - ${vendor.pincode}` : ""}
@@ -571,35 +700,57 @@ function VendorDetail() {
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-emerald-500" />
-                <h2 className="font-display text-xl font-bold text-foreground">Tax &amp; Government Identifiers</h2>
+                <h2 className="font-display text-xl font-bold text-foreground">
+                  Tax &amp; Government Identifiers
+                </h2>
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">GSTIN Number</div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  GSTIN Number
+                </div>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className="font-mono text-sm font-bold text-foreground">{vendor.gstNumber || "Not provided"}</span>
-                  <Badge variant="outline" className="text-[10px] border-emerald-500/30 bg-emerald-500/10 text-emerald-600">
+                  <span className="font-mono text-sm font-bold text-foreground">
+                    {vendor.gstNumber || "Not provided"}
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
+                  >
                     <CheckCircle2 className="h-3 w-3 mr-1" /> NABL Verified
                   </Badge>
                 </div>
               </div>
 
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Income Tax PAN</div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Income Tax PAN
+                </div>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className="font-mono text-sm font-bold text-foreground">{vendor.panNumber || "Not provided"}</span>
-                  <Badge variant="outline" className="text-[10px] border-blue-500/30 bg-blue-500/10 text-blue-600">
+                  <span className="font-mono text-sm font-bold text-foreground">
+                    {vendor.panNumber || "Not provided"}
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] border-blue-500/30 bg-blue-500/10 text-blue-600"
+                  >
                     <CheckCircle2 className="h-3 w-3 mr-1" /> NSDL Active
                   </Badge>
                 </div>
               </div>
 
-              <ReadField label="Pollution / Trade License" value={vendor.licenseNumber || "—"} mono />
+              <ReadField
+                label="Pollution / Trade License"
+                value={vendor.licenseNumber || "—"}
+                mono
+              />
 
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Material Interests</div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Material Interests
+                </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {vendor.materialInterest.length > 0 ? (
                     vendor.materialInterest.map((m) => <MaterialChip key={m} m={m} />)
@@ -616,17 +767,32 @@ function VendorDetail() {
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <div className="flex items-center gap-2">
                 <Landmark className="h-5 w-5 text-blue-500" />
-                <h2 className="font-display text-xl font-bold text-foreground">Banking &amp; Escrow Settlement</h2>
+                <h2 className="font-display text-xl font-bold text-foreground">
+                  Banking &amp; Escrow Settlement
+                </h2>
               </div>
-              <Badge variant="outline" className="text-[10px] border-emerald-500/30 bg-emerald-500/10 text-emerald-600">
+              <Badge
+                variant="outline"
+                className="text-[10px] border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
+              >
                 Penny-Drop Validated
               </Badge>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <ReadField label="Bank Name" value={vendor.bankName || bankNameFromIfsc(vendor.ifscCode) || "Not provided"} />
-              <ReadField label="Account Holder Name" value={vendor.accountHolderName || vendor.companyName} />
-              <ReadField label="Bank Account Number" value={vendor.accountNumber || "Not provided"} mono />
+              <ReadField
+                label="Bank Name"
+                value={vendor.bankName || bankNameFromIfsc(vendor.ifscCode) || "Not provided"}
+              />
+              <ReadField
+                label="Account Holder Name"
+                value={vendor.accountHolderName || vendor.companyName}
+              />
+              <ReadField
+                label="Bank Account Number"
+                value={vendor.accountNumber || "Not provided"}
+                mono
+              />
               <ReadField label="IFSC Code" value={vendor.ifscCode || "Not provided"} mono />
               <ReadField label="Account Type" value={vendor.accountType || "Not provided"} />
               <ReadField label="Branch" value={vendor.branchName || "Not provided"} />
@@ -638,10 +804,13 @@ function VendorDetail() {
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <div className="flex items-center gap-2">
                 <FileCheck className="h-5 w-5 text-amber-500" />
-                <h2 className="font-display text-xl font-bold text-foreground">Uploaded Documents &amp; OCR Vision Audit</h2>
+                <h2 className="font-display text-xl font-bold text-foreground">
+                  Uploaded Documents &amp; OCR Vision Audit
+                </h2>
               </div>
               <span className="text-xs text-muted-foreground">
-                {vendor.documents.length} document{vendor.documents.length === 1 ? "" : "s"} submitted
+                {vendor.documents.length} document{vendor.documents.length === 1 ? "" : "s"}{" "}
+                submitted
               </span>
             </div>
 
@@ -673,45 +842,72 @@ function VendorDetail() {
                                   isDocApproved
                                     ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
                                     : isDocRejected
-                                    ? "border-red-500/30 bg-red-500/10 text-red-600"
-                                    : "border-amber-500/30 bg-amber-500/10 text-amber-600"
+                                      ? "border-red-500/30 bg-red-500/10 text-red-600"
+                                      : "border-amber-500/30 bg-amber-500/10 text-amber-600"
                                 }`}
                               >
                                 {d.status.toUpperCase()}
                               </Badge>
                             </div>
                             <div className="text-xs text-muted-foreground mt-0.5 font-mono">
-                              {d.fileName} · {d.sizeKb} KB {d.uploadedAt ? `· ${new Date(d.uploadedAt).toLocaleDateString()}` : ""}
+                              {d.fileName} · {d.sizeKb} KB{" "}
+                              {d.uploadedAt
+                                ? `· ${new Date(d.uploadedAt).toLocaleDateString()}`
+                                : ""}
                             </div>
                           </div>
                         </div>
 
                         {/* Document Actions */}
                         <div className="flex items-center gap-2 shrink-0">
-                          {d.available !== false && <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={documentBusy !== null}
-                            onClick={() => openDocument(d)}
-                            className="h-8 cursor-pointer px-3 text-xs font-semibold text-[color:var(--navy)] shadow-sm transition hover:border-[color:var(--navy)] hover:bg-slate-50 hover:text-[color:var(--navy)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {documentBusy === d.id && documentBusyAction === "view" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Eye className="mr-1 h-3.5 w-3.5" />}
-                            {documentBusy === d.id && documentBusyAction === "view" ? "Opening…" : "View"}
-                          </Button>}
-                          {d.available !== false && <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={documentBusy !== null}
-                            onClick={() => downloadDocument(d)}
-                            className="h-8 cursor-pointer px-3 text-xs font-semibold text-[color:var(--navy)] shadow-sm transition hover:border-[color:var(--navy)] hover:bg-slate-50 hover:text-[color:var(--navy)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {documentBusy === d.id && documentBusyAction === "download" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1 h-3.5 w-3.5" />}
-                            {documentBusy === d.id && documentBusyAction === "download" ? "Downloading…" : "Download"}
-                          </Button>}
+                          {d.available !== false && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={documentBusy !== null}
+                              onClick={() => openDocument(d)}
+                              className="h-8 cursor-pointer px-3 text-xs font-semibold text-[color:var(--navy)] shadow-sm transition hover:border-[color:var(--navy)] hover:bg-slate-50 hover:text-[color:var(--navy)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {documentBusy === d.id && documentBusyAction === "view" ? (
+                                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Eye className="mr-1 h-3.5 w-3.5" />
+                              )}
+                              {documentBusy === d.id && documentBusyAction === "view"
+                                ? "Opening…"
+                                : "View"}
+                            </Button>
+                          )}
+                          {d.available !== false && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={documentBusy !== null}
+                              onClick={() => downloadDocument(d)}
+                              className="h-8 cursor-pointer px-3 text-xs font-semibold text-[color:var(--navy)] shadow-sm transition hover:border-[color:var(--navy)] hover:bg-slate-50 hover:text-[color:var(--navy)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {documentBusy === d.id && documentBusyAction === "download" ? (
+                                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Download className="mr-1 h-3.5 w-3.5" />
+                              )}
+                              {documentBusy === d.id && documentBusyAction === "download"
+                                ? "Downloading…"
+                                : "Download"}
+                            </Button>
+                          )}
                           {d.available === false && (
-                            <label className={`inline-flex items-center gap-1 rounded-lg border border-amber-500/40 px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-50 ${documentBusy !== null ? "pointer-events-none cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
-                              {documentBusy === d.id && documentBusyAction === "upload" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-                              {documentBusy === d.id && documentBusyAction === "upload" ? "Uploading…" : "Upload replacement"}
+                            <label
+                              className={`inline-flex items-center gap-1 rounded-lg border border-amber-500/40 px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-50 ${documentBusy !== null ? "pointer-events-none cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+                            >
+                              {documentBusy === d.id && documentBusyAction === "upload" ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Upload className="h-3.5 w-3.5" />
+                              )}
+                              {documentBusy === d.id && documentBusyAction === "upload"
+                                ? "Uploading…"
+                                : "Upload replacement"}
                               <input
                                 type="file"
                                 accept=".pdf,.jpg,.jpeg,.png,.webp"
@@ -758,14 +954,17 @@ function VendorDetail() {
                         <div className="p-2.5 rounded-lg bg-muted/40 border border-border/50 text-xs text-muted-foreground space-y-1">
                           <div className="flex items-center justify-between text-[11px] font-bold text-foreground">
                             <span className="flex items-center gap-1">
-                              <Sparkles className="h-3 w-3 text-amber-500" /> Scrapify OCR Vision Extraction
+                              <Sparkles className="h-3 w-3 text-amber-500" /> Scrapify OCR Vision
+                              Extraction
                             </span>
                             <span className="text-emerald-600 font-mono">98.8% Confidence</span>
                           </div>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 font-mono text-[11px]">
                             {Object.entries(d.ocrExtractedData).map(([k, v]) => (
                               <div key={k} className="truncate">
-                                <span className="text-muted-foreground capitalize">{k.replace(/_/g, " ")}: </span>
+                                <span className="text-muted-foreground capitalize">
+                                  {k.replace(/_/g, " ")}:{" "}
+                                </span>
                                 <span className="text-foreground font-semibold">{String(v)}</span>
                               </div>
                             ))}
@@ -790,7 +989,9 @@ function VendorDetail() {
         <aside className="space-y-6">
           {/* Authorized Contact Person */}
           <section className="card-premium p-6 space-y-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Authorized Primary Contact</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Authorized Primary Contact
+            </div>
             <div className="space-y-3 text-sm">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-full bg-amber-500/10 text-amber-600 font-bold flex items-center justify-center shrink-0">
@@ -798,7 +999,9 @@ function VendorDetail() {
                 </div>
                 <div>
                   <p className="font-bold text-foreground">{vendor.contactName}</p>
-                  <p className="text-xs text-muted-foreground">{vendor.userRole.toUpperCase()} · Key Representative</p>
+                  <p className="text-xs text-muted-foreground">
+                    {vendor.userRole.toUpperCase()} · Key Representative
+                  </p>
                 </div>
               </div>
 
@@ -846,7 +1049,9 @@ function VendorDetail() {
 
           {/* Snapshot Stats */}
           <section className="card-premium p-6 space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Dossier Metadata</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Dossier Metadata
+            </div>
             <dl className="space-y-2 text-xs">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Vendor Identifier</dt>
@@ -858,11 +1063,17 @@ function VendorDetail() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Submitted For Review</dt>
-                <dd>{vendor.submittedAt ? new Date(vendor.submittedAt).toLocaleDateString() : "Pending Submission"}</dd>
+                <dd>
+                  {vendor.submittedAt
+                    ? new Date(vendor.submittedAt).toLocaleDateString()
+                    : "Pending Submission"}
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Bidding Eligibility</dt>
-                <dd className="font-bold">{vendor.canBid ? "ELIGIBLE" : "RESTRICTED (KYC PENDING)"}</dd>
+                <dd className="font-bold">
+                  {vendor.canBid ? "ELIGIBLE" : "RESTRICTED (KYC PENDING)"}
+                </dd>
               </div>
             </dl>
           </section>
@@ -875,11 +1086,15 @@ function VendorDetail() {
           <DialogHeader>
             <DialogTitle>Reject KYC Application</DialogTitle>
             <DialogDescription>
-              Specify the reason for rejection. This remark will be displayed to the vendor on their dashboard to guide their resubmission.
+              Specify the reason for rejection. This remark will be displayed to the vendor on their
+              dashboard to guide their resubmission.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <Label htmlFor="reason" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <Label
+              htmlFor="reason"
+              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+            >
               Rejection Reason <span className="text-red-500">*</span>
             </Label>
             <Textarea
@@ -891,8 +1106,14 @@ function VendorDetail() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectOpen(false)}>Cancel</Button>
-            <Button onClick={reject} disabled={!reason.trim()} className="bg-red-600 hover:bg-red-700 text-white">
+            <Button variant="outline" onClick={() => setRejectOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={reject}
+              disabled={!reason.trim()}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
               Confirm Rejection
             </Button>
           </DialogFooter>
@@ -905,7 +1126,8 @@ function VendorDetail() {
           <DialogHeader>
             <DialogTitle>Review {selectedDoc?.name}</DialogTitle>
             <DialogDescription>
-              Mark this document as {docAction.toUpperCase()} and provide any specific audit remarks.
+              Mark this document as {docAction.toUpperCase()} and provide any specific audit
+              remarks.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
@@ -947,7 +1169,9 @@ function VendorDetail() {
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDocReviewOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDocReviewOpen(false)}>
+              Cancel
+            </Button>
             <Button onClick={handleDocReviewSubmit} disabled={acting}>
               Save Decision
             </Button>
@@ -968,12 +1192,22 @@ function VendorDetail() {
         <DialogContent className="max-w-4xl">
           <DialogHeader>
             <DialogTitle>Document preview</DialogTitle>
-            <DialogDescription>Secure preview loaded from the authenticated document endpoint.</DialogDescription>
+            <DialogDescription>
+              Secure preview loaded from the authenticated document endpoint.
+            </DialogDescription>
           </DialogHeader>
           {previewUrl && previewMime?.startsWith("image/") ? (
-            <img src={previewUrl} alt="Uploaded document preview" className="max-h-[70vh] w-full rounded-lg object-contain" />
+            <img
+              src={previewUrl}
+              alt="Uploaded document preview"
+              className="max-h-[70vh] w-full rounded-lg object-contain"
+            />
           ) : previewUrl && previewMime === "application/pdf" ? (
-            <iframe title="Uploaded document preview" src={previewUrl} className="h-[70vh] w-full rounded-lg border" />
+            <iframe
+              title="Uploaded document preview"
+              src={previewUrl}
+              className="h-[70vh] w-full rounded-lg border"
+            />
           ) : (
             <div className="rounded-lg border border-border p-6 text-center text-sm text-muted-foreground">
               Preview is unavailable for this file type. Use Download instead.
@@ -1003,8 +1237,14 @@ function VendorDetail() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSuspendOpen(false)}>Cancel</Button>
-            <Button onClick={suspend} disabled={!suspendReason.trim()} className="bg-amber-600 text-white">
+            <Button variant="outline" onClick={() => setSuspendOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={suspend}
+              disabled={!suspendReason.trim()}
+              className="bg-amber-600 text-white"
+            >
               Confirm Suspension
             </Button>
           </DialogFooter>
@@ -1017,7 +1257,8 @@ function VendorDetail() {
           <DialogHeader>
             <DialogTitle>Confirm Vendor Approval</DialogTitle>
             <DialogDescription>
-              Review all submitted documents before approving this vendor. Approval grants full auction eligibility.
+              Review all submitted documents before approving this vendor. Approval grants full
+              auction eligibility.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
@@ -1031,7 +1272,10 @@ function VendorDetail() {
               ) : (
                 <div className="mt-2 space-y-1.5">
                   {vendor.documents.map((d) => (
-                    <div key={d.id} className="flex items-center justify-between rounded-md border border-border p-2 text-xs">
+                    <div
+                      key={d.id}
+                      className="flex items-center justify-between rounded-md border border-border p-2 text-xs"
+                    >
                       <span className="font-medium text-foreground">{d.name}</span>
                       <Badge
                         variant="outline"
@@ -1039,8 +1283,8 @@ function VendorDetail() {
                           d.status === "approved"
                             ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
                             : d.status === "rejected"
-                            ? "border-red-500/30 bg-red-500/10 text-red-600"
-                            : "border-amber-500/30 bg-amber-500/10 text-amber-600"
+                              ? "border-red-500/30 bg-red-500/10 text-red-600"
+                              : "border-amber-500/30 bg-amber-500/10 text-amber-600"
                         }`}
                       >
                         {d.status.toUpperCase()}
@@ -1060,7 +1304,8 @@ function VendorDetail() {
                 className="mt-0.5 h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
               />
               <span className="text-sm text-foreground">
-                I have verified all submitted documents and confirm they meet compliance requirements.
+                I have verified all submitted documents and confirm they meet compliance
+                requirements.
               </span>
             </label>
 
@@ -1078,7 +1323,9 @@ function VendorDetail() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setApproveOpen(false)}>
+              Cancel
+            </Button>
             <Button
               onClick={confirmApprove}
               disabled={!docsVerifiedChecked || acting}
@@ -1093,10 +1340,20 @@ function VendorDetail() {
   );
 }
 
-function ReadField({ label, value, mono = false }: { label: string; value: React.ReactNode; mono?: boolean }) {
+function ReadField({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  mono?: boolean;
+}) {
   return (
     <div>
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </div>
       <div className={`mt-1 text-sm text-foreground ${mono ? "font-mono" : ""}`}>{value}</div>
     </div>
   );

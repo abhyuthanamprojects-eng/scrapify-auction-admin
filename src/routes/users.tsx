@@ -13,13 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  UserPlus,
-  Trash2,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, UserPlus, Trash2 } from "lucide-react";
 import { ADMIN_ROLES, type AdminRole } from "@/lib/ops/roles";
 import { toast } from "sonner";
 import { useAuth, type StaffUser } from "@/hooks/use-auth";
@@ -98,7 +92,8 @@ function StaffUsersContent() {
   };
 
   const deleteUser = async (staff: StaffUser) => {
-    if (staff.email === currentUser?.email) return toast.error("You cannot delete your own account.");
+    if (staff.email === currentUser?.email)
+      return toast.error("You cannot delete your own account.");
     if (!/^\d+$/.test(staff.id)) return toast.error("This user has no API identifier.");
     const expected = `DELETE ${staff.email}`;
     const confirmation = window.prompt(

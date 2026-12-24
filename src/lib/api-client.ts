@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 export interface RfqSubmission {
   id: number;
   version: number;
@@ -16,10 +17,10 @@ export interface RfqSubmission {
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   import.meta.env.VITE_API_URL ||
-  (typeof window !== "undefined" && (window as any).ENV_API_URL) ||
+  (typeof window !== "undefined" && (window as ApiRecord).ENV_API_URL) ||
   "https://api.scrapifyauctions.com/api/v1";
 
-function toQueryString(params: Record<string, any> = {}): string {
+function toQueryString(params: Record<string, unknown> = {}): string {
   const sp = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null || value === "") continue;
@@ -39,7 +40,7 @@ export interface ApiResponse<T> {
   };
   error?: {
     code: string;
-    details?: any;
+    details?: ApiRecord;
   };
 }
 
@@ -95,7 +96,11 @@ class ScrapifyAdminApiClient {
     };
 
     // Avoid an unnecessary CORS preflight for requests that have no body.
-    if (options.body !== undefined && options.body !== null && !(options.body instanceof FormData)) {
+    if (
+      options.body !== undefined &&
+      options.body !== null &&
+      !(options.body instanceof FormData)
+    ) {
       headers["Content-Type"] ??= "application/json";
     }
 
@@ -119,10 +124,17 @@ class ScrapifyAdminApiClient {
         throw new Error(`Network error: Unable to reach the server. Please check your connection.`);
       }
 
-      if (retrySafe && (res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500) && attempt < 3) {
+      if (
+        retrySafe &&
+        (res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500) &&
+        attempt < 3
+      ) {
         const retryAfter = Number(res.headers.get("Retry-After"));
-        const serverDelay = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 10000) : 0;
-        await new Promise((resolve) => setTimeout(resolve, Math.max(serverDelay, 250 * 2 ** attempt)));
+        const serverDelay =
+          Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 10000) : 0;
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.max(serverDelay, 250 * 2 ** attempt)),
+        );
         continue;
       }
       break;
@@ -142,7 +154,7 @@ class ScrapifyAdminApiClient {
       );
     }
 
-    let json: any;
+    let json: ApiRecord;
     try {
       json = await res.json();
     } catch {
@@ -159,7 +171,7 @@ class ScrapifyAdminApiClient {
       throw new Error(message);
     }
 
-    return json;
+    return json as T;
   }
 
   private async requestBlob(endpoint: string, fallbackMessage: string): Promise<Blob> {
@@ -183,7 +195,10 @@ class ScrapifyAdminApiClient {
     }
     if (res.status === 403) {
       const json = await res.json().catch(() => ({}));
-      throw new ApiForbiddenError(json.message || "You don't have permission to access this document.", json.error?.code);
+      throw new ApiForbiddenError(
+        json.message || "You don't have permission to access this document.",
+        json.error?.code,
+      );
     }
     if (!res.ok) {
       let message = fallbackMessage;
@@ -199,15 +214,28 @@ class ScrapifyAdminApiClient {
   }
 
   async listOrderPaymentProofs(page: number) {
-    return this.request<{ data: { id: number; order_code: string; amount_inr: number; transaction_id: string }[]; last_page: number }>(`/admin/order-payments?page=${page}`);
+    return this.request<{
+      data: { id: number; order_code: string; amount_inr: number; transaction_id: string }[];
+      last_page: number;
+    }>(`/admin/order-payments?page=${page}`);
   }
 
   async downloadOrderPaymentProof(id: number) {
-    return this.requestBlob(`/admin/order-payments/${id}/proof`, "Payment proof could not be downloaded.");
+    return this.requestBlob(
+      `/admin/order-payments/${id}/proof`,
+      "Payment proof could not be downloaded.",
+    );
   }
 
-  async reviewOrderPayment(id: number, review: { decision: "approve"; received_amount: string } | { decision: "reject"; reason: string }) {
-    return this.request(`/admin/order-payments/${id}/review`, { method: "POST", body: JSON.stringify(review) });
+  async reviewOrderPayment(
+    id: number,
+    review:
+      { decision: "approve"; received_amount: string } | { decision: "reject"; reason: string },
+  ) {
+    return this.request(`/admin/order-payments/${id}/review`, {
+      method: "POST",
+      body: JSON.stringify(review),
+    });
   }
 
   private handleUnauthorized() {
@@ -228,7 +256,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Auth & Staff ---------------- */
   async login(identifier: string, password: string) {
-    const res = await this.request<any>("/admin/auth/login", {
+    const res = await this.request<ApiRecord>("/admin/auth/login", {
       method: "POST",
       // Login does not need an Authorization header. Form-encoded data keeps
       // this cross-origin request "simple", avoiding a separate OPTIONS
@@ -243,7 +271,7 @@ class ScrapifyAdminApiClient {
   }
 
   async me() {
-    return this.request<any>("/admin/auth/me");
+    return this.request<ApiRecord>("/admin/auth/me");
   }
 
   async logout() {
@@ -255,103 +283,113 @@ class ScrapifyAdminApiClient {
   }
 
   async getOtpSettings() {
-    return this.request<any>("/admin/otp-settings");
+    return this.request<ApiRecord>("/admin/otp-settings");
   }
 
-  async getOtpHistory(params: Record<string, any> = {}) {
+  async getOtpHistory(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/admin/otp-history${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/admin/otp-history${query ? `?${query}` : ""}`);
   }
 
   async updateOtpSettings(data: Record<string, unknown>) {
-    return this.request<any>("/admin/otp-settings", {
+    return this.request<ApiRecord>("/admin/otp-settings", {
       method: "PUT",
       body: JSON.stringify(data),
     });
   }
 
   async sendOtpTest(phone: string) {
-    return this.request<any>("/admin/otp-settings/test", {
+    return this.request<ApiRecord>("/admin/otp-settings/test", {
       method: "POST",
       body: JSON.stringify({ phone }),
     });
   }
 
   async sendEmailOtpTest(email: string) {
-    return this.request<any>("/admin/otp-settings/test-email", {
+    return this.request<ApiRecord>("/admin/otp-settings/test-email", {
       method: "POST",
       body: JSON.stringify({ email }),
     });
   }
 
   async getIntegrationSettings() {
-    return this.request<any>("/admin/integration-settings");
+    return this.request<ApiRecord>("/admin/integration-settings");
   }
 
   async updateIntegrationSettings(data: Record<string, unknown>) {
-    return this.request<any>("/admin/integration-settings", {
+    return this.request<ApiRecord>("/admin/integration-settings", {
       method: "PUT",
       body: JSON.stringify(data),
     });
   }
 
   async testVerificationProvider(data: Record<string, unknown>) {
-    return this.request<any>("/admin/integration-settings/test-verification", {
+    return this.request<ApiRecord>("/admin/integration-settings/test-verification", {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   /* ---------------- Organizations & Customers ---------------- */
-  async getOrganizations(params: Record<string, any> = {}) {
+  async getOrganizations(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/organizations${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/organizations${query ? `?${query}` : ""}`);
   }
 
-  async createOrganization(data: any) {
-    return this.request<any>("/organizations", { method: "POST", body: JSON.stringify(data) });
+  async createOrganization(data: ApiRecord) {
+    return this.request<ApiRecord>("/organizations", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
   async approveOrganization(code: string) {
-    return this.request<any>(`/organizations/${code}/approve`, { method: "POST" });
+    return this.request<ApiRecord>(`/organizations/${code}/approve`, { method: "POST" });
   }
 
   async rejectOrganization(code: string, reason: string) {
-    return this.request<any>(`/organizations/${code}/reject`, {
+    return this.request<ApiRecord>(`/organizations/${code}/reject`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
   }
 
   /* ---------------- Vendors & KYB Verification ---------------- */
-  async getVendors(params: Record<string, any> = {}) {
+  async getVendors(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/vendors${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/vendors${query ? `?${query}` : ""}`);
   }
 
   async getVendor(code: string) {
-    return this.request<any>(`/vendors/${code}`);
+    return this.request<ApiRecord>(`/vendors/${code}`);
   }
 
   async sendVendorRegistrationPaymentEmail(code: string) {
-    return this.request<any>(`/vendors/${code}/registration-payment/email`, {
+    return this.request<ApiRecord>(`/vendors/${code}/registration-payment/email`, {
       method: "POST",
     });
   }
 
-  async verifyVendorRegistrationPayment(code: string, status: "verified" | "rejected", reason?: string) {
-    return this.request<any>(`/vendors/${code}/registration-payment/verify`, {
+  async verifyVendorRegistrationPayment(
+    code: string,
+    status: "verified" | "rejected",
+    reason?: string,
+  ) {
+    return this.request<ApiRecord>(`/vendors/${code}/registration-payment/verify`, {
       method: "POST",
       body: JSON.stringify({ status, reason: reason?.trim() || undefined }),
     });
   }
 
   async fetchRegistrationPaymentProof(code: string) {
-    return this.requestBlob(`/vendors/${code}/registration-payment/proof`, "Payment proof could not be loaded.");
+    return this.requestBlob(
+      `/vendors/${code}/registration-payment/proof`,
+      "Payment proof could not be loaded.",
+    );
   }
 
   async deleteVendorUser(userId: number, email: string) {
-    return this.request<any>(`/admin/organisation/users/${userId}`, {
+    return this.request<ApiRecord>(`/admin/organisation/users/${userId}`, {
       method: "DELETE",
       body: JSON.stringify({
         confirmation: `DELETE ${email}`,
@@ -359,39 +397,44 @@ class ScrapifyAdminApiClient {
     });
   }
 
-  async getKyb(params: Record<string, any> = {}) {
+  async getKyb(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/admin/kyb${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/admin/kyb${query ? `?${query}` : ""}`);
   }
   async getKybDetails(id: number | string) {
-    return this.request<any>(`/admin/kyb/${id}`);
+    return this.request<ApiRecord>(`/admin/kyb/${id}`);
   }
   async verifySellerGstin(id: number | string, gstin: string, reason: string) {
-    return this.request<any>(`/admin/kyb/${id}/gstin/verify`, {
+    return this.request<ApiRecord>(`/admin/kyb/${id}/gstin/verify`, {
       method: "POST",
       body: JSON.stringify({ gstin, reason }),
     });
   }
-  async approveSellerGstinManually(id: number | string, gstin: string, reason: string, evidence: string) {
-    return this.request<any>(`/admin/kyb/${id}/gstin/manual-approve`, {
+  async approveSellerGstinManually(
+    id: number | string,
+    gstin: string,
+    reason: string,
+    evidence: string,
+  ) {
+    return this.request<ApiRecord>(`/admin/kyb/${id}/gstin/manual-approve`, {
       method: "POST",
       body: JSON.stringify({ gstin, reason, evidence_reference: evidence, review_confirmed: true }),
     });
   }
   async approveKyb(id: number | string, reason: string, stagingManual = false) {
-    return this.request<any>(`/admin/kyb/${id}/approve`, {
+    return this.request<ApiRecord>(`/admin/kyb/${id}/approve`, {
       method: "POST",
       body: JSON.stringify({ reason, staging_manual: stagingManual }),
     });
   }
   async rejectKyb(id: number | string, reason: string) {
-    return this.request<any>(`/admin/kyb/${id}/reject`, {
+    return this.request<ApiRecord>(`/admin/kyb/${id}/reject`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
   }
   async requestKybReverification(id: number | string, reason: string) {
-    return this.request<any>(`/admin/kyb/${id}/request-reverification`, {
+    return this.request<ApiRecord>(`/admin/kyb/${id}/request-reverification`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
@@ -417,22 +460,27 @@ class ScrapifyAdminApiClient {
     return json;
   }
 
-  async approveVendor(code: string, data: { documents_verified: boolean; verification_remarks?: string } = { documents_verified: true }) {
-    return this.request<any>(`/vendors/${code}/approve`, {
+  async approveVendor(
+    code: string,
+    data: { documents_verified: boolean; verification_remarks?: string } = {
+      documents_verified: true,
+    },
+  ) {
+    return this.request<ApiRecord>(`/vendors/${code}/approve`, {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   async rejectVendor(code: string, reason: string) {
-    return this.request<any>(`/vendors/${code}/reject`, {
+    return this.request<ApiRecord>(`/vendors/${code}/reject`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
   }
 
   async suspendVendor(code: string, reason: string) {
-    return this.request<any>(`/vendors/${code}/suspend`, {
+    return this.request<ApiRecord>(`/vendors/${code}/suspend`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
@@ -444,7 +492,7 @@ class ScrapifyAdminApiClient {
     status: "approved" | "rejected",
     reason?: string,
   ) {
-    return this.request<any>(`/vendors/${vendorCode}/documents/${docId}`, {
+    return this.request<ApiRecord>(`/vendors/${vendorCode}/documents/${docId}`, {
       method: "PATCH",
       body: JSON.stringify({ status, reason }),
     });
@@ -455,54 +503,71 @@ class ScrapifyAdminApiClient {
   }
 
   async fetchVendorDocument(vendorCode: string, docId: number | string): Promise<Blob> {
-    return this.requestBlob(this.getVendorDocumentDownloadUrl(vendorCode, docId), "Document could not be downloaded");
+    return this.requestBlob(
+      this.getVendorDocumentDownloadUrl(vendorCode, docId),
+      "Document could not be downloaded",
+    );
   }
 
   /* ---------------- Auctions & Control Room ---------------- */
-  async getAuctions(params: Record<string, any> = {}) {
+  async getAuctions(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/auctions${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/auctions${query ? `?${query}` : ""}`);
   }
 
   async getRfqSubmissions(code: string) {
-    return this.request<{ data: RfqSubmission[]; meta?: { benchmark_finalized: boolean; benchmark_strategy: string } | null }>(`/auctions/${encodeURIComponent(code)}/rfq-submissions`);
+    return this.request<{
+      data: RfqSubmission[];
+      meta?: { benchmark_finalized: boolean; benchmark_strategy: string } | null;
+    }>(`/auctions/${encodeURIComponent(code)}/rfq-submissions`);
   }
 
   async downloadRfq(code: string, id: number) {
-    return this.requestBlob(`/auctions/${encodeURIComponent(code)}/rfq-submissions/${id}/download`, "RFQ download failed.");
+    return this.requestBlob(
+      `/auctions/${encodeURIComponent(code)}/rfq-submissions/${id}/download`,
+      "RFQ download failed.",
+    );
   }
 
   async finalizeRfqBenchmark(code: string, value?: number) {
     return this.request(`/auctions/${encodeURIComponent(code)}/rfq/benchmark/finalize`, {
-      method: "POST", body: JSON.stringify(value === undefined ? {} : { value }),
+      method: "POST",
+      body: JSON.stringify(value === undefined ? {} : { value }),
     });
   }
 
-  async reviewRfq(code: string, id: number, data: { action: string; reason?: string; corrected_amount?: number }) {
-    return this.request<{ data: RfqSubmission }>(`/auctions/${encodeURIComponent(code)}/rfq-submissions/${id}/review`, { method: "POST", body: JSON.stringify(data) });
+  async reviewRfq(
+    code: string,
+    id: number,
+    data: { action: string; reason?: string; corrected_amount?: number },
+  ) {
+    return this.request<{ data: RfqSubmission }>(
+      `/auctions/${encodeURIComponent(code)}/rfq-submissions/${id}/review`,
+      { method: "POST", body: JSON.stringify(data) },
+    );
   }
 
   async getAuction(code: string) {
-    return this.request<any>(`/auctions/${code}`);
+    return this.request<ApiRecord>(`/auctions/${code}`);
   }
 
   async getAuctionNotes(code: string) {
-    return this.request<any>(`/auctions/${encodeURIComponent(code)}/notes`);
+    return this.request<ApiRecord>(`/auctions/${encodeURIComponent(code)}/notes`);
   }
 
   async addAuctionNote(code: string, note: string) {
-    return this.request<any>(`/auctions/${encodeURIComponent(code)}/notes`, {
+    return this.request<ApiRecord>(`/auctions/${encodeURIComponent(code)}/notes`, {
       method: "POST",
       body: JSON.stringify({ note }),
     });
   }
 
   async getLiveState(code: string) {
-    return this.request<any>(`/auctions/${code}/live-state`);
+    return this.request<ApiRecord>(`/auctions/${code}/live-state`);
   }
 
   async getAuctionReadiness(code: string) {
-    return this.request<any>(`/auctions/${code}/readiness`);
+    return this.request<ApiRecord>(`/auctions/${code}/readiness`);
   }
 
   async startNextSlot(code: string) {
@@ -510,14 +575,14 @@ class ScrapifyAdminApiClient {
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
         : `next-slot-${code}-${Date.now()}`;
-    return this.request<any>(`/auctions/${code}/slots/next`, {
+    return this.request<ApiRecord>(`/auctions/${code}/slots/next`, {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
     });
   }
 
   async closeSlot(code: string, slotId: number, reason: string) {
-    return this.request<any>(`/auctions/${code}/slots/${slotId}/close`, {
+    return this.request<ApiRecord>(`/auctions/${code}/slots/${slotId}/close`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
@@ -525,7 +590,7 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Auction Documents ---------------- */
   async getAuctionDocuments(code: string) {
-    return this.request<any>(`/admin/auctions/${encodeURIComponent(code)}/documents`);
+    return this.request<ApiRecord>(`/admin/auctions/${encodeURIComponent(code)}/documents`);
   }
 
   async reviewAuctionDocument(
@@ -533,9 +598,12 @@ class ScrapifyAdminApiClient {
     id: number,
     data: { status: string; review_remarks?: string },
   ) {
-    return this.request<any>(
+    return this.request<ApiRecord>(
       `/admin/auctions/${encodeURIComponent(code)}/documents/${id}/review`,
-      { method: "PUT", body: JSON.stringify(data) },
+      {
+        method: "PUT",
+        body: JSON.stringify(data),
+      },
     );
   }
 
@@ -546,45 +614,48 @@ class ScrapifyAdminApiClient {
     );
   }
 
-  async approveAuction(code: string, data: { documents_verified: boolean; remarks?: string } = { documents_verified: true }) {
-    return this.request<any>(`/auctions/${code}/approve`, {
+  async approveAuction(
+    code: string,
+    data: { documents_verified: boolean; remarks?: string } = { documents_verified: true },
+  ) {
+    return this.request<ApiRecord>(`/auctions/${code}/approve`, {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   async extendAuction(code: string, minutes: number, reason: string) {
-    return this.request<any>(`/auctions/${code}/extend`, {
+    return this.request<ApiRecord>(`/auctions/${code}/extend`, {
       method: "POST",
       body: JSON.stringify({ minutes, reason }),
     });
   }
 
   async closeAuction(code: string, reason: string) {
-    return this.request<any>(`/auctions/${code}/close`, {
+    return this.request<ApiRecord>(`/auctions/${code}/close`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
   }
 
   async cancelAuction(code: string, reason: string) {
-    return this.request<any>(`/auctions/${code}/cancel`, {
+    return this.request<ApiRecord>(`/auctions/${code}/cancel`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
   }
 
   async deleteAuction(code: string, reason: string) {
-    return this.request<any>(`/admin/auctions/${encodeURIComponent(code)}`, {
+    return this.request<ApiRecord>(`/admin/auctions/${encodeURIComponent(code)}`, {
       method: "DELETE",
       body: JSON.stringify({ reason }),
     });
   }
 
   /* ---------------- Approvals Workflow ---------------- */
-  async getApprovals(params: Record<string, any> = {}) {
+  async getApprovals(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<ApiResponse<any>>(`/approvals${query ? `?${query}` : ""}`);
+    return this.request<ApiResponse<ApiRecord>>(`/approvals${query ? `?${query}` : ""}`);
   }
 
   async decideApproval(
@@ -592,20 +663,20 @@ class ScrapifyAdminApiClient {
     decision: "approved" | "rejected" | "escalated",
     comments?: string,
   ) {
-    return this.request<ApiResponse<any>>(`/approvals/${id}/decide`, {
+    return this.request<ApiResponse<ApiRecord>>(`/approvals/${id}/decide`, {
       method: "POST",
       body: JSON.stringify({ decision, comments }),
     });
   }
 
   /* ---------------- Disputes ---------------- */
-  async getDisputes(params: Record<string, any> = {}) {
+  async getDisputes(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<ApiResponse<any>>(`/disputes${query ? `?${query}` : ""}`);
+    return this.request<ApiResponse<ApiRecord>>(`/disputes${query ? `?${query}` : ""}`);
   }
 
   async getDispute(code: string) {
-    return this.request<ApiResponse<any>>(`/disputes/${code}`);
+    return this.request<ApiResponse<ApiRecord>>(`/disputes/${code}`);
   }
 
   async resolveDispute(
@@ -613,7 +684,7 @@ class ScrapifyAdminApiClient {
     resolution_summary: string,
     status: "resolved" | "closed" | "appealed",
   ) {
-    return this.request<ApiResponse<any>>(`/disputes/${code}/resolve`, {
+    return this.request<ApiResponse<ApiRecord>>(`/disputes/${code}/resolve`, {
       method: "POST",
       body: JSON.stringify({ resolution_summary, status }),
     });
@@ -624,37 +695,47 @@ class ScrapifyAdminApiClient {
     action: "acknowledge" | "approve" | "reject" | "close" | "reopen" | "override" | "revoke",
     data: { reason: string; status?: string },
   ) {
-    return this.request<ApiResponse<any>>(`/disputes/${encodeURIComponent(code)}/${action}`, {
+    return this.request<ApiResponse<ApiRecord>>(`/disputes/${encodeURIComponent(code)}/${action}`, {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   async updateDispute(code: string, data: Record<string, unknown>) {
-    return this.request<ApiResponse<any>>(`/disputes/${encodeURIComponent(code)}`, {
+    return this.request<ApiResponse<ApiRecord>>(`/disputes/${encodeURIComponent(code)}`, {
       method: "PATCH",
       body: JSON.stringify(data),
     });
   }
 
   async createDispute(data: Record<string, unknown>) {
-    return this.request<ApiResponse<any>>("/disputes", { method: "POST", body: JSON.stringify(data) });
+    return this.request<ApiResponse<ApiRecord>>("/disputes", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
   async getClaimAssignees() {
-    return this.request<ApiResponse<Array<{ id: number; name: string; role: string }>>>("/disputes/assignees");
+    return this.request<ApiResponse<Array<{ id: number; name: string; role: string }>>>(
+      "/disputes/assignees",
+    );
   }
 
   async assignDispute(code: string, assigned_investigator_id: number, reason: string) {
-    return this.request<ApiResponse<any>>(`/disputes/${encodeURIComponent(code)}/assign`, {
-      method: "POST", body: JSON.stringify({ assigned_investigator_id, reason }),
+    return this.request<ApiResponse<ApiRecord>>(`/disputes/${encodeURIComponent(code)}/assign`, {
+      method: "POST",
+      body: JSON.stringify({ assigned_investigator_id, reason }),
     });
   }
 
   async requestClaimFinancialAction(code: string, data: Record<string, unknown>) {
-    return this.request<ApiResponse<any>>(`/disputes/${encodeURIComponent(code)}/financial-action`, {
-      method: "POST", body: JSON.stringify(data),
-    });
+    return this.request<ApiResponse<ApiRecord>>(
+      `/disputes/${encodeURIComponent(code)}/financial-action`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    );
   }
 
   async decideDisputeFinancialAction(
@@ -662,7 +743,7 @@ class ScrapifyAdminApiClient {
     decision: "approved" | "rejected",
     reason: string,
   ) {
-    return this.request<ApiResponse<any>>(
+    return this.request<ApiResponse<ApiRecord>>(
       `/disputes/${encodeURIComponent(code)}/financial-action/decision`,
       {
         method: "POST",
@@ -672,9 +753,9 @@ class ScrapifyAdminApiClient {
   }
 
   /* ---------------- Risk & Fraud Detection ---------------- */
-  async getRiskFlags(params: Record<string, any> = {}) {
+  async getRiskFlags(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<ApiResponse<any>>(`/risk/flags${query ? `?${query}` : ""}`);
+    return this.request<ApiResponse<ApiRecord>>(`/risk/flags${query ? `?${query}` : ""}`);
   }
 
   async resolveRiskFlag(
@@ -682,61 +763,64 @@ class ScrapifyAdminApiClient {
     status: "resolved" | "false_positive" | "restricted",
     notes?: string,
   ) {
-    return this.request<ApiResponse<any>>(`/risk/flags/${code}/resolve`, {
+    return this.request<ApiResponse<ApiRecord>>(`/risk/flags/${code}/resolve`, {
       method: "POST",
       body: JSON.stringify({ status, notes }),
     });
   }
 
   /* ---------------- Auction Lifecycle ---------------- */
-  async createAuction(data: any) {
-    return this.request<any>("/auctions", { method: "POST", body: JSON.stringify(data) });
+  async createAuction(data: ApiRecord) {
+    return this.request<ApiRecord>("/auctions", { method: "POST", body: JSON.stringify(data) });
   }
 
-  async updateAuction(code: string, data: any) {
-    return this.request<any>(`/auctions/${code}`, { method: "PATCH", body: JSON.stringify(data) });
+  async updateAuction(code: string, data: ApiRecord) {
+    return this.request<ApiRecord>(`/auctions/${code}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
   }
 
   async uploadAuctionPhoto(code: string, file: File) {
     const body = new FormData();
     body.append("file", file);
-    return this.request<any>(
-      "/admin/auctions/" + encodeURIComponent(code) + "/photos",
-      { method: "POST", body },
-    );
+    return this.request<ApiRecord>("/admin/auctions/" + encodeURIComponent(code) + "/photos", {
+      method: "POST",
+      body,
+    });
   }
 
   async archiveAuction(code: string, reason: string) {
-    return this.request<any>(`/admin/auctions/${encodeURIComponent(code)}`, {
+    return this.request<ApiRecord>(`/admin/auctions/${encodeURIComponent(code)}`, {
       method: "DELETE",
       body: JSON.stringify({ reason }),
     });
   }
 
   async submitAuction(code: string) {
-    return this.request<any>(`/auctions/${code}/submit`, { method: "POST" });
+    return this.request<ApiRecord>(`/auctions/${code}/submit`, { method: "POST" });
   }
 
   async publishAuction(code: string, channels?: string[]) {
-    return this.request<any>(`/auctions/${code}/publish`, {
+    return this.request<ApiRecord>(`/auctions/${code}/publish`, {
       method: "POST",
       body: JSON.stringify({ channels }),
     });
   }
 
   async goLive(code: string) {
-    return this.request<any>(`/auctions/${code}/go-live`, { method: "POST" });
+    return this.request<ApiRecord>(`/auctions/${code}/go-live`, { method: "POST" });
   }
 
   async sendBackAuction(code: string, comment: string) {
-    return this.request<any>(`/auctions/${code}/send-back`, {
+    return this.request<ApiRecord>(`/auctions/${code}/send-back`, {
       method: "POST",
       body: JSON.stringify({ comment }),
     });
   }
 
   async rejectAuction(code: string, comment: string) {
-    return this.request<any>(`/auctions/${code}/reject`, {
+    return this.request<ApiRecord>(`/auctions/${code}/reject`, {
       method: "POST",
       body: JSON.stringify({ comment }),
     });
@@ -744,129 +828,131 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Lots ---------------- */
   async getLots(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/lots`);
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/lots`);
   }
 
-  async createLot(auctionCode: string, data: any) {
-    return this.request<any>(`/auctions/${auctionCode}/lots`, {
+  async createLot(auctionCode: string, data: ApiRecord) {
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/lots`, {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
-  async updateLot(auctionCode: string, lotId: string, data: any) {
-    return this.request<any>(`/auctions/${auctionCode}/lots/${lotId}`, {
+  async updateLot(auctionCode: string, lotId: string, data: ApiRecord) {
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/lots/${lotId}`, {
       method: "PATCH",
       body: JSON.stringify(data),
     });
   }
 
   async deleteLot(auctionCode: string, lotId: string) {
-    return this.request<any>(`/auctions/${auctionCode}/lots/${lotId}`, { method: "DELETE" });
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/lots/${lotId}`, { method: "DELETE" });
   }
 
   /* ---------------- Bids ---------------- */
   async getBids(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/bids`);
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/bids`);
   }
 
   /* ---------------- Awards ---------------- */
   async getAwards(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/awards`);
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/awards`);
   }
 
   async getAuctionResult(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/result`);
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/result`);
   }
 
   async getAuctionSettlement(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/settlement`);
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/settlement`);
   }
 
   async startRefund(
     ledgerId: number,
     data: { refund_method: string; amount?: number; notes?: string } = { refund_method: "MANUAL" },
   ) {
-    return this.request<any>(`/settlement/ledger/${ledgerId}/refund/start`, {
+    return this.request<ApiRecord>(`/settlement/ledger/${ledgerId}/refund/start`, {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   async completeRefund(ledgerId: number, reference: string) {
-    return this.request<any>(`/settlement/ledger/${ledgerId}/refund/complete`, {
+    return this.request<ApiRecord>(`/settlement/ledger/${ledgerId}/refund/complete`, {
       method: "POST",
       body: JSON.stringify({ reference }),
     });
   }
 
   async applyLossAdjustment(ledgerId: number, amount: number, reason: string, policy: string) {
-    return this.request<any>(`/settlement/ledger/${ledgerId}/loss-adjustment`, {
+    return this.request<ApiRecord>(`/settlement/ledger/${ledgerId}/loss-adjustment`, {
       method: "POST",
       body: JSON.stringify({ amount, reason, policy }),
     });
   }
 
-  async issueAward(auctionCode: string, data?: any) {
-    return this.request<any>(`/auctions/${auctionCode}/awards`, {
+  async issueAward(auctionCode: string, data?: ApiRecord) {
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/awards`, {
       method: "POST",
       body: JSON.stringify(data ?? {}),
     });
   }
 
   async defaultWinner(awardId: number, reason: string, forfeit_emd = false) {
-    return this.request<any>(`/awards/${awardId}/default`, {
+    return this.request<ApiRecord>(`/awards/${awardId}/default`, {
       method: "POST",
       body: JSON.stringify({ reason, forfeit_emd }),
     });
   }
 
   async adminAcceptAward(awardId: number) {
-    return this.request<any>(`/awards/${awardId}/admin-accept`, { method: "POST" });
+    return this.request<ApiRecord>(`/awards/${awardId}/admin-accept`, { method: "POST" });
   }
 
   async releaseFallbackEmd(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/settlement/release-fallback`, {
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/settlement/release-fallback`, {
       method: "POST",
     });
   }
 
   async completeSettlement(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/settlement/complete`, { method: "POST" });
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/settlement/complete`, {
+      method: "POST",
+    });
   }
 
   async declineAward(awardId: number, reason: string) {
-    return this.request<any>(`/awards/${awardId}/decline`, {
+    return this.request<ApiRecord>(`/awards/${awardId}/decline`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
   }
 
   async acceptFallback(offerId: number) {
-    return this.request<any>(`/fallback-offers/${offerId}/accept`, { method: "POST" });
+    return this.request<ApiRecord>(`/fallback-offers/${offerId}/accept`, { method: "POST" });
   }
 
   /* ---------------- Orders & Fulfilment ---------------- */
   async getOrder(code: string) {
-    return this.request<any>(`/orders/${code}`);
+    return this.request<ApiRecord>(`/orders/${code}`);
   }
 
-  async createOrder(data: any) {
-    return this.request<any>("/orders", { method: "POST", body: JSON.stringify(data) });
+  async createOrder(data: ApiRecord) {
+    return this.request<ApiRecord>("/orders", { method: "POST", body: JSON.stringify(data) });
   }
 
   /* ---------------- Wallet & EMD ---------------- */
-  async getEmdList(params: Record<string, any> = {}) {
+  async getEmdList(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/admin/emd${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/admin/emd${query ? `?${query}` : ""}`);
   }
 
   async releaseEmd(id: number) {
-    return this.request<any>(`/admin/emd/${id}/release`, { method: "POST" });
+    return this.request<ApiRecord>(`/admin/emd/${id}/release`, { method: "POST" });
   }
 
   async forfeitEmd(id: number, reason: string) {
-    return this.request<any>(`/emd/${id}/forfeit`, {
+    return this.request<ApiRecord>(`/emd/${id}/forfeit`, {
       method: "POST",
       body: JSON.stringify({ reason }),
     });
@@ -874,23 +960,23 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Inspections & Gate Passes ---------------- */
   async getInspections(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/inspections`);
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/inspections`);
   }
 
   /* ---------------- Clarifications & Addenda ---------------- */
   async getClarifications(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/clarifications`);
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/clarifications`);
   }
 
   async answerClarification(auctionCode: string, id: number, answer: string) {
-    return this.request<any>(`/auctions/${auctionCode}/clarifications/${id}/answer`, {
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/clarifications/${id}/answer`, {
       method: "POST",
       body: JSON.stringify({ answer }),
     });
   }
 
-  async publishAddendum(auctionCode: string, data: any) {
-    return this.request<any>(`/auctions/${auctionCode}/addenda`, {
+  async publishAddendum(auctionCode: string, data: ApiRecord) {
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/addenda`, {
       method: "POST",
       body: JSON.stringify(data),
     });
@@ -898,21 +984,24 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- RFx ---------------- */
   async getRfx(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/rfx`);
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/rfx`);
   }
 
-  async createRfx(auctionCode: string, data: any) {
-    return this.request<any>(`/auctions/${auctionCode}/rfx`, {
+  async createRfx(auctionCode: string, data: ApiRecord) {
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/rfx`, {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
-  async evaluateRfxResponse(auctionCode: string, responseId: number, data: any) {
-    return this.request<any>(`/auctions/${auctionCode}/rfx/responses/${responseId}/evaluate`, {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
+  async evaluateRfxResponse(auctionCode: string, responseId: number, data: ApiRecord) {
+    return this.request<ApiRecord>(
+      `/auctions/${auctionCode}/rfx/responses/${responseId}/evaluate`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    );
   }
 
   /* ---------------- Dispute Evidence ---------------- */
@@ -936,7 +1025,7 @@ class ScrapifyAdminApiClient {
   }
 
   async addDisputeMessage(code: string, message: string) {
-    return this.request<any>(`/disputes/${code}/messages`, {
+    return this.request<ApiRecord>(`/disputes/${code}/messages`, {
       method: "POST",
       body: JSON.stringify({ message }),
     });
@@ -955,77 +1044,101 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Categories & Platform Config ---------------- */
   async getCategories() {
-    return this.request<any>("/categories");
+    return this.request<ApiRecord>("/categories");
   }
-  async createCategory(data: Record<string, any>) {
-    return this.request<any>("/categories", { method: "POST", body: JSON.stringify(data) });
+  async createCategory(data: Record<string, unknown>) {
+    return this.request<ApiRecord>("/categories", { method: "POST", body: JSON.stringify(data) });
   }
-  async updateCategory(id: number | string, data: Record<string, any>) {
-    return this.request<any>(`/categories/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+  async updateCategory(id: number | string, data: Record<string, unknown>) {
+    return this.request<ApiRecord>(`/categories/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
   }
   async deleteCategory(id: number | string) {
-    return this.request<any>(`/categories/${id}`, { method: "DELETE" });
+    return this.request<ApiRecord>(`/categories/${id}`, { method: "DELETE" });
   }
 
   async getPlatformConfig() {
-    return this.request<any>("/platform-config");
+    return this.request<ApiRecord>("/platform-config");
   }
 
   async updatePlatformConfig(data: Record<string, unknown>) {
-    return this.request<any>("/platform-config", { method: "PATCH", body: JSON.stringify(data) });
+    return this.request<ApiRecord>("/platform-config", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
   }
 
   async getRegistrationPromotions() {
-    return this.request<any>("/admin/registration-promotions");
+    return this.request<ApiRecord>("/admin/registration-promotions");
   }
 
   async createRegistrationPromotion(data: Record<string, unknown>) {
-    return this.request<any>("/admin/registration-promotions", { method: "POST", body: JSON.stringify(data) });
+    return this.request<ApiRecord>("/admin/registration-promotions", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
   async updateRegistrationPromotion(id: number, data: Record<string, unknown>) {
-    return this.request<any>(`/admin/registration-promotions/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+    return this.request<ApiRecord>(`/admin/registration-promotions/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
   }
 
   async deleteRegistrationPromotion(id: number) {
-    return this.request<any>(`/admin/registration-promotions/${id}`, { method: "DELETE" });
+    return this.request<ApiRecord>(`/admin/registration-promotions/${id}`, { method: "DELETE" });
   }
 
   async updateAuctionConfiguration(code: string, data: Record<string, unknown>) {
-    return this.request<any>(`/auctions/${encodeURIComponent(code)}/configuration`, {
+    return this.request<ApiRecord>(`/auctions/${encodeURIComponent(code)}/configuration`, {
       method: "PATCH",
       body: JSON.stringify(data),
     });
   }
 
   /* ---------------- Auction Templates ---------------- */
-  async getAuctionTemplates(params: Record<string, any> = {}) {
+  async getAuctionTemplates(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/auction-templates${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/auction-templates${query ? `?${query}` : ""}`);
   }
 
   async getAuctionTemplate(id: number | string) {
-    return this.request<any>(`/auction-templates/${id}`);
+    return this.request<ApiRecord>(`/auction-templates/${id}`);
   }
 
-  async createAuctionTemplate(data: any) {
-    return this.request<any>("/auction-templates", { method: "POST", body: JSON.stringify(data) });
+  async createAuctionTemplate(data: ApiRecord) {
+    return this.request<ApiRecord>("/auction-templates", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
-  async updateAuctionTemplate(id: number | string, data: any) {
-    return this.request<any>(`/auction-templates/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+  async updateAuctionTemplate(id: number | string, data: ApiRecord) {
+    return this.request<ApiRecord>(`/auction-templates/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
   }
 
   async activateAuctionTemplate(id: number | string) {
-    return this.request<any>(`/auction-templates/${id}/activate`, { method: "POST" });
+    return this.request<ApiRecord>(`/auction-templates/${id}/activate`, { method: "POST" });
   }
 
   async deactivateAuctionTemplate(id: number | string) {
-    return this.request<any>(`/auction-templates/${id}/deactivate`, { method: "POST" });
+    return this.request<ApiRecord>(`/auction-templates/${id}/deactivate`, { method: "POST" });
   }
 
-  async createTemplateVersion(id: number | string, data: { version: string; schema_definition?: any; instructions?: string }) {
-    return this.request<any>(`/auction-templates/${id}/new-version`, { method: "POST", body: JSON.stringify(data) });
+  async createTemplateVersion(
+    id: number | string,
+    data: { version: string; schema_definition?: ApiRecord; instructions?: string },
+  ) {
+    return this.request<ApiRecord>(`/auction-templates/${id}/new-version`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
   getTemplateDownloadUrl(id: number | string): string {
@@ -1033,74 +1146,85 @@ class ScrapifyAdminApiClient {
   }
 
   async getAuctionTemplateReview(auctionCode: string) {
-    return this.request<any>(`/auctions/${auctionCode}/template-review`);
+    return this.request<ApiRecord>(`/auctions/${auctionCode}/template-review`);
   }
 
-  async getAuctionParsedItems(auctionCode: string, params: Record<string, any> = {}) {
+  async getAuctionParsedItems(auctionCode: string, params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/auctions/${auctionCode}/parsed-items${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(
+      `/auctions/${auctionCode}/parsed-items${query ? `?${query}` : ""}`,
+    );
   }
 
   async downloadSourceFile(auctionCode: string, uploadId: number | string): Promise<Blob> {
-    const res = await fetch(`${API_BASE_URL}/auctions/${auctionCode}/template-upload/${uploadId}/download`, {
-      headers: {
-        Accept: "application/octet-stream",
-        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+    const res = await fetch(
+      `${API_BASE_URL}/auctions/${auctionCode}/template-upload/${uploadId}/download`,
+      {
+        headers: {
+          Accept: "application/octet-stream",
+          ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+        },
       },
-    });
+    );
     if (!res.ok) throw new Error("Source file download failed");
     return res.blob();
   }
 
   /* ---------------- Admin: Terms & Conditions ---------------- */
-  async getTermsConditions(params: Record<string, any> = {}) {
+  async getTermsConditions(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/admin/terms-conditions${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/admin/terms-conditions${query ? `?${query}` : ""}`);
   }
   async getTermsCondition(id: number) {
-    return this.request<any>(`/admin/terms-conditions/${id}`);
+    return this.request<ApiRecord>(`/admin/terms-conditions/${id}`);
   }
-  async createTermsCondition(data: any) {
-    return this.request<any>("/admin/terms-conditions", { method: "POST", body: JSON.stringify(data) });
+  async createTermsCondition(data: ApiRecord) {
+    return this.request<ApiRecord>("/admin/terms-conditions", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
-  async updateTermsCondition(id: number, data: any) {
-    return this.request<any>(`/admin/terms-conditions/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+  async updateTermsCondition(id: number, data: ApiRecord) {
+    return this.request<ApiRecord>(`/admin/terms-conditions/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
   }
   async deleteTermsCondition(id: number) {
-    return this.request<any>(`/admin/terms-conditions/${id}`, { method: "DELETE" });
+    return this.request<ApiRecord>(`/admin/terms-conditions/${id}`, { method: "DELETE" });
   }
 
   /* ---------------- Admin: Finance, Fulfilments, Users, Reports ---------------- */
   async getFinanceSummary() {
-    return this.request<any>("/admin/finance/summary");
+    return this.request<ApiRecord>("/admin/finance/summary");
   }
 
-  async getFulfilments(params: Record<string, any> = {}) {
+  async getFulfilments(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/admin/fulfilments${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/admin/fulfilments${query ? `?${query}` : ""}`);
   }
 
-  async getOrgUsers(params: Record<string, any> = {}) {
+  async getOrgUsers(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/admin/organisation/users${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/admin/organisation/users${query ? `?${query}` : ""}`);
   }
 
-  async createOrgUser(data: any) {
-    return this.request<any>("/admin/organisation/users", {
+  async createOrgUser(data: ApiRecord) {
+    return this.request<ApiRecord>("/admin/organisation/users", {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
-  async updateOrgUser(id: number, data: any) {
-    return this.request<any>(`/admin/organisation/users/${id}`, {
+  async updateOrgUser(id: number, data: ApiRecord) {
+    return this.request<ApiRecord>(`/admin/organisation/users/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
     });
   }
 
   async deleteOrgUser(id: number, email: string) {
-    return this.request<any>(`/admin/organisation/users/${id}`, {
+    return this.request<ApiRecord>(`/admin/organisation/users/${id}`, {
       method: "DELETE",
       body: JSON.stringify({
         confirmation: `DELETE ${email}`,
@@ -1109,7 +1233,7 @@ class ScrapifyAdminApiClient {
   }
 
   async getReportsSummary() {
-    return this.request<any>("/admin/reports/summary");
+    return this.request<ApiRecord>("/admin/reports/summary");
   }
 
   /* ---------------- Vendor Invitations ---------------- */
@@ -1120,7 +1244,7 @@ class ScrapifyAdminApiClient {
     auction_code?: string;
     message?: string;
   }) {
-    return this.request<any>("/vendors/invitations", {
+    return this.request<ApiRecord>("/vendors/invitations", {
       method: "POST",
       body: JSON.stringify(data),
     });
@@ -1128,56 +1252,56 @@ class ScrapifyAdminApiClient {
 
   /* ---------------- Tokens ---------------- */
   async getTokens() {
-    return this.request<any>("/tokens");
+    return this.request<ApiRecord>("/tokens");
   }
 
-  async createToken(data: any) {
-    return this.request<any>("/tokens", { method: "POST", body: JSON.stringify(data) });
+  async createToken(data: ApiRecord) {
+    return this.request<ApiRecord>("/tokens", { method: "POST", body: JSON.stringify(data) });
   }
 
   async revokeToken(code: string) {
-    return this.request<any>(`/tokens/${code}/revoke`, { method: "POST" });
+    return this.request<ApiRecord>(`/tokens/${code}/revoke`, { method: "POST" });
   }
 
   /* ---------------- Notifications ---------------- */
-  async getNotifications(params: Record<string, any> = {}) {
+  async getNotifications(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/admin/notifications${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/admin/notifications${query ? `?${query}` : ""}`);
   }
 
   async markNotificationRead(id: number) {
-    return this.request<any>(`/admin/notifications/${id}/read`, { method: "POST" });
+    return this.request<ApiRecord>(`/admin/notifications/${id}/read`, { method: "POST" });
   }
 
   async markAllNotificationsRead() {
-    return this.request<any>("/admin/notifications/read-all", { method: "POST" });
+    return this.request<ApiRecord>("/admin/notifications/read-all", { method: "POST" });
   }
 
   /* ---------------- Reports & SOC2 Audit Trail ---------------- */
-  async getDashboardReports() {
-    return this.request<any>("/reports/dashboard");
+  async getDashboardReports<T = ApiRecord>() {
+    return this.request<T>("/reports/dashboard");
   }
 
-  async getReportAuctions(params: Record<string, any> = {}) {
+  async getReportAuctions(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/reports/auctions${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/reports/auctions${query ? `?${query}` : ""}`);
   }
 
   async getH1Report(auctionCode: string) {
-    return this.request<any>(`/reports/auctions/${auctionCode}/h1`);
+    return this.request<ApiRecord>(`/reports/auctions/${auctionCode}/h1`);
   }
 
   async getAllBidsReport(auctionCode: string) {
-    return this.request<any>(`/reports/auctions/${auctionCode}/all-bids`);
+    return this.request<ApiRecord>(`/reports/auctions/${auctionCode}/all-bids`);
   }
 
   async getAllBiddersReport(auctionCode: string) {
-    return this.request<any>(`/reports/auctions/${auctionCode}/all-bidders`);
+    return this.request<ApiRecord>(`/reports/auctions/${auctionCode}/all-bidders`);
   }
 
-  async getAuditLogs(params: Record<string, any> = {}) {
+  async getAuditLogs(params: Record<string, unknown> = {}) {
     const query = toQueryString(params);
-    return this.request<any>(`/audit-logs${query ? `?${query}` : ""}`);
+    return this.request<ApiRecord>(`/audit-logs${query ? `?${query}` : ""}`);
   }
 }
 

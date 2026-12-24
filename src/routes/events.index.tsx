@@ -206,7 +206,10 @@ function EventsIndex() {
           value={loading ? "…" : events.filter((e) => NEEDS_ACTION.includes(e.status)).length}
           tone="warn"
         />
-        <StatCard label="Scheduled" value={loading ? "…" : events.filter((e) => e.status === "Scheduled").length} />
+        <StatCard
+          label="Scheduled"
+          value={loading ? "…" : events.filter((e) => e.status === "Scheduled").length}
+        />
         <StatCard
           label="Pipeline value"
           value={loading ? "…" : fmtMoney(events.reduce((a, e) => a + e.value, 0))}
@@ -225,7 +228,11 @@ function EventsIndex() {
       <div className="card-premium p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <ChipTabs tabs={TABS} value={(tab === "Custom" ? "" : tab) as Tab} onChange={selectQuickTab} />
+            <ChipTabs
+              tabs={TABS}
+              value={(tab === "Custom" ? "" : tab) as Tab}
+              onChange={selectQuickTab}
+            />
             {hasDetailedFilters && (
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
                 Custom filters active

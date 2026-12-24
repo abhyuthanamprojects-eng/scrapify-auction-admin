@@ -13,7 +13,10 @@ export const Route = createFileRoute("/organizations/")({
       { title: "Organizations — Scrapify Admin" },
       { name: "description", content: "Manage seller organizations, approvals and compliance." },
       { property: "og:title", content: "Organizations — Scrapify Admin" },
-      { property: "og:description", content: "Manage seller organizations, approvals and compliance." },
+      {
+        property: "og:description",
+        content: "Manage seller organizations, approvals and compliance.",
+      },
     ],
   }),
   component: OrganizationsList,
@@ -65,8 +68,10 @@ function OrganizationsList() {
         <div className="text-sm">
           <p className="text-foreground font-medium">Two-tier approval hierarchy</p>
           <p className="text-muted-foreground mt-0.5">
-            Organization approval requires <span className="font-semibold text-foreground">Super Admin</span>. Vendor approval
-            (separate module) only requires <span className="font-semibold text-foreground">Admin</span>.
+            Organization approval requires{" "}
+            <span className="font-semibold text-foreground">Super Admin</span>. Vendor approval
+            (separate module) only requires{" "}
+            <span className="font-semibold text-foreground">Admin</span>.
           </p>
         </div>
       </div>
@@ -95,7 +100,14 @@ function OrganizationsList() {
       )}
 
       <div className="card-premium overflow-hidden">
-        {error && <div className="m-4 flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><span>{error}</span><Button variant="outline" size="sm" onClick={() => void refetch()}>Retry</Button></div>}
+        {error && (
+          <div className="m-4 flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              Retry
+            </Button>
+          </div>
+        )}
         {loading && <div className="p-4 text-sm text-muted-foreground">Loading organizations…</div>}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -121,23 +133,34 @@ function OrganizationsList() {
                 const tone = statusTone(o.status);
                 const canReview = isSuper && o.status === "Pending Super Admin Approval";
                 return (
-                  <tr key={o.id} className="border-t border-border/60 hover:bg-muted/30 transition-colors">
+                  <tr
+                    key={o.id}
+                    className="border-t border-border/60 hover:bg-muted/30 transition-colors"
+                  >
                     <td className="px-5 py-4">
                       <div className="font-medium text-foreground">{o.companyName}</div>
                       <div className="text-xs text-muted-foreground">{o.id}</div>
                     </td>
-                    <td className="px-5 py-4 text-muted-foreground max-w-xs truncate">{o.location}</td>
+                    <td className="px-5 py-4 text-muted-foreground max-w-xs truncate">
+                      {o.location}
+                    </td>
                     <td className="px-5 py-4 text-center font-medium">{o.totalUnits}</td>
                     <td className="px-5 py-4">
                       <StatusBadge status={o.status} />
                     </td>
                     <td className="px-5 py-4 text-muted-foreground">
-                      {new Date(o.createdAt).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" })}
+                      {new Date(o.createdAt).toLocaleDateString(undefined, {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
                     </td>
                     <td className="px-5 py-4 text-right">
                       {o.status === "Draft" ? (
                         <Button asChild size="sm" variant="outline">
-                          <Link to="/organizations/$id" params={{ id: o.id }}>Continue</Link>
+                          <Link to="/organizations/$id" params={{ id: o.id }}>
+                            Continue
+                          </Link>
                         </Button>
                       ) : canReview ? (
                         <Button asChild size="sm" className="gap-1.5">
@@ -147,7 +170,9 @@ function OrganizationsList() {
                         </Button>
                       ) : (
                         <Button asChild size="sm" variant="ghost">
-                          <Link to="/organizations/$id" params={{ id: o.id }}>View</Link>
+                          <Link to="/organizations/$id" params={{ id: o.id }}>
+                            View
+                          </Link>
                         </Button>
                       )}
                     </td>
@@ -165,7 +190,9 @@ function OrganizationsList() {
 export function StatusBadge({ status }: { status: OrgStatus }) {
   const t = statusTone(status);
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${t.bg} ${t.text} ${t.ring}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${t.bg} ${t.text} ${t.ring}`}
+    >
       <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} />
       {status}
     </span>

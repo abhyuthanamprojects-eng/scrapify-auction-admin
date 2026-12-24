@@ -11,7 +11,8 @@ export function Placeholder({ title }: { title: string }) {
         </div>
         <h3 className="font-display text-2xl text-foreground">{title} suite</h3>
         <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
-          A curated {title.toLowerCase()} experience is being crafted. Connect the backend to bring this module to life.
+          A curated {title.toLowerCase()} experience is being crafted. Connect the backend to bring
+          this module to life.
         </p>
         <div className="mt-6 inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-accent font-semibold">
           <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />

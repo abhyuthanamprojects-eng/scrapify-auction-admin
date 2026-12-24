@@ -30,9 +30,7 @@ export function PageHeader({
       </nav>
       <div className="flex items-end justify-between gap-4 relative">
         <div>
-          <h1 className="text-4xl font-display tracking-tight text-foreground">
-            {title}
-          </h1>
+          <h1 className="text-4xl font-display tracking-tight text-foreground">{title}</h1>
           {description && (
             <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{description}</p>
           )}

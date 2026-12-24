@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/admin/page-header";
@@ -26,8 +27,8 @@ const TABS = ["All", "Approved", "Pending", "Rejected", "Suspended"] as const;
 type Tab = (typeof TABS)[number];
 
 function SellerOrganisationLink() {
-  const [sellers, setSellers] = useState<any[]>([]);
-  const [organisations, setOrganisations] = useState<any[]>([]);
+  const [sellers, setSellers] = useState<ApiRecord[]>([]);
+  const [organisations, setOrganisations] = useState<ApiRecord[]>([]);
   const [seller, setSeller] = useState("");
   const [organisation, setOrganisation] = useState("");
   const [search, setSearch] = useState("");
@@ -46,43 +47,104 @@ function SellerOrganisationLink() {
       setError(cause instanceof Error ? cause.message : "Unable to load seller accounts.");
     }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+  }, []);
   const save = async () => {
     if (!seller || !organisation || busy) return;
     setBusy(true);
     try {
-      const response = await adminApi.updateOrgUser(Number(seller), { organization_code: organisation });
+      const response = await adminApi.updateOrgUser(Number(seller), {
+        organization_code: organisation,
+      });
       if (response?.data?.organization?.id !== organisation) {
-        throw new Error("The server did not confirm the selected organisation. Reload and check the link.");
+        throw new Error(
+          "The server did not confirm the selected organisation. Reload and check the link.",
+        );
       }
       toast.success("Seller organisation updated.");
       await load(search);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Unable to link seller.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <Card>
-      <CardHeader><h2 className="font-semibold">Seller organisation links</h2></CardHeader>
+      <CardHeader>
+        <h2 className="font-semibold">Seller organisation links</h2>
+      </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">Select the verified organisation for the seller account. This controls which organisation events the seller can see.</p>
-        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void load(search); }}>
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search seller name or email" />
-          <Button type="submit" variant="outline">Search</Button>
+        <p className="text-sm text-muted-foreground">
+          Select the verified organisation for the seller account. This controls which organisation
+          events the seller can see.
+        </p>
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void load(search);
+          }}
+        >
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search seller name or email"
+          />
+          <Button type="submit" variant="outline">
+            Search
+          </Button>
         </form>
         <div className="flex flex-wrap gap-2">
-          <select className="rounded border bg-background p-2 text-sm" value={seller} onChange={(event) => { setSeller(event.target.value); setOrganisation(""); }} aria-label="Seller account">
+          <select
+            className="rounded border bg-background p-2 text-sm"
+            value={seller}
+            onChange={(event) => {
+              setSeller(event.target.value);
+              setOrganisation("");
+            }}
+            aria-label="Seller account"
+          >
             <option value="">Select seller</option>
-            {sellers.map((user) => <option key={user.database_id} value={user.database_id}>{user.name} · {user.email} · {user.organization?.company_name ? `${user.organization.company_name} (${user.organization.id})` : "Unlinked"}</option>)}
+            {sellers.map((user) => (
+              <option key={user.database_id} value={user.database_id}>
+                {user.name} · {user.email} ·{" "}
+                {user.organization?.company_name
+                  ? `${user.organization.company_name} (${user.organization.id})`
+                  : "Unlinked"}
+              </option>
+            ))}
           </select>
-          <select className="rounded border bg-background p-2 text-sm" value={organisation} onChange={(event) => setOrganisation(event.target.value)} aria-label="Organisation">
+          <select
+            className="rounded border bg-background p-2 text-sm"
+            value={organisation}
+            onChange={(event) => setOrganisation(event.target.value)}
+            aria-label="Organisation"
+          >
             <option value="">Select organisation</option>
-            {organisations.map((org) => <option key={org.code} value={org.code}>{org.company_name} · {org.code}</option>)}
+            {organisations.map((org) => (
+              <option key={org.code} value={org.code}>
+                {org.company_name} · {org.code}
+              </option>
+            ))}
           </select>
-          <Button disabled={!seller || !organisation || busy} onClick={() => void save()}>Save link</Button>
+          <Button disabled={!seller || !organisation || busy} onClick={() => void save()}>
+            Save link
+          </Button>
         </div>
-        {seller && <p className="text-sm text-muted-foreground">Current link: {sellers.find((user) => String(user.database_id) === seller)?.organization?.id || "Unlinked"}</p>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {seller && (
+          <p className="text-sm text-muted-foreground">
+            Current link:{" "}
+            {sellers.find((user) => String(user.database_id) === seller)?.organization?.id ||
+              "Unlinked"}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

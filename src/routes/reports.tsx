@@ -2,10 +2,31 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle, Download, FileSpreadsheet, TrendingUp, Trophy, Layers, FileText, Gavel, Users } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertTriangle,
+  Download,
+  FileSpreadsheet,
+  TrendingUp,
+  Trophy,
+  Layers,
+  FileText,
+  Gavel,
+  Users,
+} from "lucide-react";
 import { useMemo, useState } from "react";
-import { auctionStatusTone, formatInr, useAuctionsState, type AuctionCategory } from "@/lib/auctions-store";
+import {
+  auctionStatusTone,
+  formatInr,
+  useAuctionsState,
+  type AuctionCategory,
+} from "@/lib/auctions-store";
 import { toast } from "sonner";
 import { generateH1Report } from "@/lib/h1-report";
 import { generateAllBidReport, generateAllBidderReport } from "@/lib/bid-reports";
@@ -16,21 +37,32 @@ export const Route = createFileRoute("/reports")({
       { title: "Auction Reports — Scrapify Admin" },
       { name: "description", content: "Auction performance reports with filters and exports." },
       { property: "og:title", content: "Auction Reports — Scrapify Admin" },
-      { property: "og:description", content: "Auction performance reports with filters and exports." },
+      {
+        property: "og:description",
+        content: "Auction performance reports with filters and exports.",
+      },
     ],
   }),
   component: ReportsPage,
 });
 
 function ReportsPage() {
-  const { auctions, loading: auctionsLoading, error: auctionsError, refetch: refetchAuctions } = useAuctionsState();
+  const {
+    auctions,
+    loading: auctionsLoading,
+    error: auctionsError,
+    refetch: refetchAuctions,
+  } = useAuctionsState();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [category, setCategory] = useState<AuctionCategory | "all">("all");
   const [org, setOrg] = useState<string>("all");
   const [status, setStatus] = useState<"Live" | "Closed" | "Cancelled" | "all">("all");
 
-  const orgs = useMemo(() => Array.from(new Set(auctions.map((a) => a.company))).sort(), [auctions]);
+  const orgs = useMemo(
+    () => Array.from(new Set(auctions.map((a) => a.company))).sort(),
+    [auctions],
+  );
 
   const rows = useMemo(() => {
     let list = auctions.filter((a) => ["Live", "Closed", "Cancelled"].includes(a.status));
@@ -58,15 +90,32 @@ function ReportsPage() {
   }, [rows]);
 
   function exportCsv() {
-    const h = ["Auction ID", "Category", "Location", "Starting Price", "Final Price", "Bidders", "Winner", "Status", "Closed Date"];
+    const h = [
+      "Auction ID",
+      "Category",
+      "Location",
+      "Starting Price",
+      "Final Price",
+      "Bidders",
+      "Winner",
+      "Status",
+      "Closed Date",
+    ];
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const body = rows.map((a) =>
       [
-        a.id, a.category, a.location, String(a.startingPriceInr),
+        a.id,
+        a.category,
+        a.location,
+        String(a.startingPriceInr),
         String(a.finalPriceInr ?? a.currentHighestInr ?? 0),
-        String(a.bidders ?? 0), a.winner ?? "—", a.status,
+        String(a.bidders ?? 0),
+        a.winner ?? "—",
+        a.status,
         a.closedAt ? new Date(a.closedAt).toLocaleDateString() : "—",
-      ].map(esc).join(","),
+      ]
+        .map(esc)
+        .join(","),
     );
     const csv = [h.map(esc).join(","), ...body].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
@@ -89,7 +138,9 @@ function ReportsPage() {
     if (!rows.length) return toast.error("No auctions match these filters.");
     const fn = kind === "bids" ? generateAllBidReport : generateAllBidderReport;
     rows.forEach((a, i) => setTimeout(() => fn(a), i * 350));
-    toast.success(`Generating ${rows.length} ${kind === "bids" ? "All Bid" : "All Bidder"} PDF${rows.length > 1 ? "s" : ""}…`);
+    toast.success(
+      `Generating ${rows.length} ${kind === "bids" ? "All Bid" : "All Bidder"} PDF${rows.length > 1 ? "s" : ""}…`,
+    );
   }
 
   return (
@@ -131,21 +182,43 @@ function ReportsPage() {
         <AlertTriangle className="h-4 w-4 text-accent shrink-0 mt-0.5" />
         <div className="text-sm">
           <div className="font-medium text-foreground">Report fields are a draft</div>
-          <div className="text-muted-foreground">Please confirm exact requirements with client, as the shared Admin Flow document did not specify them.</div>
+          <div className="text-muted-foreground">
+            Please confirm exact requirements with client, as the shared Admin Flow document did not
+            specify them.
+          </div>
         </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4 mb-6">
-        <SummaryCard icon={<Layers className="h-4 w-4" />} label="Total Auctions" value={String(summary.total)} />
-        <SummaryCard icon={<FileSpreadsheet className="h-4 w-4" />} label="Value Realized" value={formatInr(summary.value)} />
-        <SummaryCard icon={<TrendingUp className="h-4 w-4" />} label="Avg Savings vs Reserve" value={`${summary.savings >= 0 ? "+" : ""}${summary.savings.toFixed(1)}%`} tone={summary.savings >= 0 ? "positive" : "negative"} />
-        <SummaryCard icon={<Trophy className="h-4 w-4" />} label="Most Active Category" value={summary.top} />
+        <SummaryCard
+          icon={<Layers className="h-4 w-4" />}
+          label="Total Auctions"
+          value={String(summary.total)}
+        />
+        <SummaryCard
+          icon={<FileSpreadsheet className="h-4 w-4" />}
+          label="Value Realized"
+          value={formatInr(summary.value)}
+        />
+        <SummaryCard
+          icon={<TrendingUp className="h-4 w-4" />}
+          label="Avg Savings vs Reserve"
+          value={`${summary.savings >= 0 ? "+" : ""}${summary.savings.toFixed(1)}%`}
+          tone={summary.savings >= 0 ? "positive" : "negative"}
+        />
+        <SummaryCard
+          icon={<Trophy className="h-4 w-4" />}
+          label="Most Active Category"
+          value={summary.top}
+        />
       </div>
 
       <div className="card-premium p-4 mb-4">
         <div className="grid gap-3 md:grid-cols-12">
           <div className="md:col-span-3">
-            <label className="text-[10px] uppercase tracking-wider text-muted-foreground">From</label>
+            <label className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              From
+            </label>
             <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
           <div className="md:col-span-3">
@@ -153,31 +226,55 @@ function ReportsPage() {
             <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <div className="md:col-span-2">
-            <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Category</label>
-            <Select value={category} onValueChange={(v) => setCategory(v as AuctionCategory | "all")}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+            <label className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Category
+            </label>
+            <Select
+              value={category}
+              onValueChange={(v) => setCategory(v as AuctionCategory | "all")}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
                 {["Ferrous", "Non-Ferrous", "E-Waste", "Paper", "Plastic", "Rubber"].map((c) => (
-                  <SelectItem key={c} value={c}>{c}</SelectItem>
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="md:col-span-2">
-            <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Organization</label>
+            <label className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Organization
+            </label>
             <Select value={org} onValueChange={setOrg}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
-                {orgs.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                {orgs.map((o) => (
+                  <SelectItem key={o} value={o}>
+                    {o}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div className="md:col-span-2">
-            <label className="text-[10px] uppercase tracking-wider text-muted-foreground">Status</label>
-            <Select value={status} onValueChange={(v) => setStatus(v as "Live" | "Closed" | "Cancelled" | "all")}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+            <label className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Status
+            </label>
+            <Select
+              value={status}
+              onValueChange={(v) => setStatus(v as "Live" | "Closed" | "Cancelled" | "all")}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
                 <SelectItem value="Live">Live</SelectItem>
@@ -207,7 +304,13 @@ function ReportsPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={10} className="px-5 py-16 text-center text-muted-foreground">No auctions match these filters.</td></tr>}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={10} className="px-5 py-16 text-center text-muted-foreground">
+                    No auctions match these filters.
+                  </td>
+                </tr>
+              )}
               {rows.map((a) => {
                 const t = auctionStatusTone(a.status);
                 return (
@@ -216,24 +319,48 @@ function ReportsPage() {
                     <td className="px-5 py-4">{a.category}</td>
                     <td className="px-5 py-4 text-muted-foreground">{a.location}</td>
                     <td className="px-5 py-4">{formatInr(a.startingPriceInr)}</td>
-                    <td className="px-5 py-4 font-semibold">{formatInr(a.finalPriceInr ?? a.currentHighestInr ?? 0)}</td>
+                    <td className="px-5 py-4 font-semibold">
+                      {formatInr(a.finalPriceInr ?? a.currentHighestInr ?? 0)}
+                    </td>
                     <td className="px-5 py-4">{a.bidders ?? 0}</td>
                     <td className="px-5 py-4">{a.winner ?? "—"}</td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ${t.bg} ${t.text} ${t.ring}`}>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ${t.bg} ${t.text} ${t.ring}`}
+                      >
                         <span className={`h-1 w-1 rounded-full ${t.dot}`} /> {a.status}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-xs text-muted-foreground">{a.closedAt ? new Date(a.closedAt).toLocaleDateString() : "—"}</td>
+                    <td className="px-5 py-4 text-xs text-muted-foreground">
+                      {a.closedAt ? new Date(a.closedAt).toLocaleDateString() : "—"}
+                    </td>
                     <td className="px-5 py-4 text-right">
                       <div className="flex justify-end gap-1.5">
-                        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => generateH1Report(a)} title="H1 Summary Report">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="gap-1.5"
+                          onClick={() => generateH1Report(a)}
+                          title="H1 Summary Report"
+                        >
                           <FileText className="h-3.5 w-3.5" /> H1
                         </Button>
-                        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => generateAllBidReport(a)} title="All Bid Report">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="gap-1.5"
+                          onClick={() => generateAllBidReport(a)}
+                          title="All Bid Report"
+                        >
                           <Gavel className="h-3.5 w-3.5" /> Bids
                         </Button>
-                        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => generateAllBidderReport(a)} title="All Bidder Report">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="gap-1.5"
+                          onClick={() => generateAllBidderReport(a)}
+                          title="All Bidder Report"
+                        >
                           <Users className="h-3.5 w-3.5" /> Bidders
                         </Button>
                       </div>
@@ -249,13 +376,27 @@ function ReportsPage() {
   );
 }
 
-function SummaryCard({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone?: "positive" | "negative" }) {
+function SummaryCard({
+  icon,
+  label,
+  value,
+  tone,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  tone?: "positive" | "negative";
+}) {
   return (
     <div className="card-premium p-5">
       <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
         {icon} {label}
       </div>
-      <div className={`mt-2 text-2xl font-display ${tone === "positive" ? "text-emerald-700" : tone === "negative" ? "text-red-700" : ""}`}>{value}</div>
+      <div
+        className={`mt-2 text-2xl font-display ${tone === "positive" ? "text-emerald-700" : tone === "negative" ? "text-red-700" : ""}`}
+      >
+        {value}
+      </div>
     </div>
   );
 }

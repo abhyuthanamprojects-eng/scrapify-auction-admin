@@ -229,7 +229,7 @@ function CommandCenter() {
   const { data, isPending, isError, isFetching, refetch, dataUpdatedAt } = useQuery<Dashboard>({
     queryKey: ["command-center"],
     queryFn: async () => {
-      const result = await adminApi.getDashboardReports();
+      const result = await adminApi.getDashboardReports<Dashboard>();
       if (!result?.kpis || !Array.isArray(result.monthly_volume))
         throw new Error("Dashboard data is unavailable.");
       return result;
@@ -273,7 +273,9 @@ function CommandCenter() {
           </p>
           <p className="mt-2 flex items-center gap-1.5 text-xs text-[color:var(--auction)]">
             <span
-              className={"h-1.5 w-1.5 rounded-full " + (isError ? "bg-red-500" : "bg-[color:var(--auction)]")}
+              className={
+                "h-1.5 w-1.5 rounded-full " + (isError ? "bg-red-500" : "bg-[color:var(--auction)]")
+              }
             />
             {isPending
               ? "Loading dashboard…"
@@ -334,7 +336,9 @@ function CommandCenter() {
               <span
                 className={
                   "overflow-hidden rounded-xl p-1 " +
-                  (index === 0 || index === 3 ? "bg-white/20" : "bg-orange-50 text-[color:var(--auction)]")
+                  (index === 0 || index === 3
+                    ? "bg-white/20"
+                    : "bg-orange-50 text-[color:var(--auction)]")
                 }
               >
                 <ThreeDIcon index={index as 0 | 1 | 2 | 3} />
@@ -561,7 +565,9 @@ function CommandCenter() {
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-sm font-semibold tabular-nums">{money(event.price)}</p>
-                    <span className="text-[10px] font-medium text-[color:var(--auction)]">● LIVE</span>
+                    <span className="text-[10px] font-medium text-[color:var(--auction)]">
+                      ● LIVE
+                    </span>
                   </div>
                 </Link>
               ))}

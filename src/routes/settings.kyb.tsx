@@ -10,7 +10,9 @@ import { toast } from "sonner";
 import { adminApi } from "@/lib/api-client";
 
 export const Route = createFileRoute("/settings/kyb")({
-  head: () => ({ meta: [{ title: "Business Verification Settings — Scrapify Operations Console" }] }),
+  head: () => ({
+    meta: [{ title: "Business Verification Settings — Scrapify Operations Console" }],
+  }),
   component: KybSettingsPage,
 });
 
@@ -32,13 +34,20 @@ function KybSettingsPage() {
       .getPlatformConfig()
       .then((response) => {
         const config = response?.data ?? response;
-        if (config?.kyb_gst_verification !== undefined) setKybGstVerification(Boolean(config.kyb_gst_verification));
-        if (config?.kyb_pan_verification !== undefined) setKybPanVerification(Boolean(config.kyb_pan_verification));
-        if (config?.kyb_bank_verification !== undefined) setKybBankVerification(Boolean(config.kyb_bank_verification));
-        if (config?.kyb_identity_verification !== undefined) setKybIdentityVerification(Boolean(config.kyb_identity_verification));
-        if (config?.kyb_document_upload !== undefined) setKybDocumentUpload(Boolean(config.kyb_document_upload));
-        if (config?.kyb_name_match_threshold !== undefined) setKybNameMatchThreshold(String(config.kyb_name_match_threshold));
-        if (config?.kyb_auto_approve !== undefined) setKybAutoApprove(Boolean(config.kyb_auto_approve));
+        if (config?.kyb_gst_verification !== undefined)
+          setKybGstVerification(Boolean(config.kyb_gst_verification));
+        if (config?.kyb_pan_verification !== undefined)
+          setKybPanVerification(Boolean(config.kyb_pan_verification));
+        if (config?.kyb_bank_verification !== undefined)
+          setKybBankVerification(Boolean(config.kyb_bank_verification));
+        if (config?.kyb_identity_verification !== undefined)
+          setKybIdentityVerification(Boolean(config.kyb_identity_verification));
+        if (config?.kyb_document_upload !== undefined)
+          setKybDocumentUpload(Boolean(config.kyb_document_upload));
+        if (config?.kyb_name_match_threshold !== undefined)
+          setKybNameMatchThreshold(String(config.kyb_name_match_threshold));
+        if (config?.kyb_auto_approve !== undefined)
+          setKybAutoApprove(Boolean(config.kyb_auto_approve));
       })
       .catch(() => toast.error("Could not load business verification settings."))
       .finally(() => setLoading(false));
@@ -78,7 +87,9 @@ function KybSettingsPage() {
           <ShieldCheck className="h-5 w-5 text-emerald-600" />
           <CardTitle className="text-base">Business Verification (KYB) Gates</CardTitle>
         </div>
-        <CardDescription>Control which verification steps are required before a vendor account is approved.</CardDescription>
+        <CardDescription>
+          Control which verification steps are required before a vendor account is approved.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         {loading ? (
@@ -87,39 +98,86 @@ function KybSettingsPage() {
           <>
             <div className="space-y-3">
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>GST Verification</Label><p className="text-xs text-muted-foreground">Require live GSTIN verification via Sandbox provider.</p></div>
+                <div>
+                  <Label>GST Verification</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Require live GSTIN verification via Sandbox provider.
+                  </p>
+                </div>
                 <Switch checked={kybGstVerification} onCheckedChange={setKybGstVerification} />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>PAN Verification</Label><p className="text-xs text-muted-foreground">Require PAN identity check (name, DOB match).</p></div>
+                <div>
+                  <Label>PAN Verification</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Require PAN identity check (name, DOB match).
+                  </p>
+                </div>
                 <Switch checked={kybPanVerification} onCheckedChange={setKybPanVerification} />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Bank Account Verification</Label><p className="text-xs text-muted-foreground">Require penny-drop or IFSC verification.</p></div>
+                <div>
+                  <Label>Bank Account Verification</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Require penny-drop or IFSC verification.
+                  </p>
+                </div>
                 <Switch checked={kybBankVerification} onCheckedChange={setKybBankVerification} />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Identity Verification (DigiLocker)</Label><p className="text-xs text-muted-foreground">Require Aadhaar-linked identity verification via DigiLocker.</p></div>
-                <Switch checked={kybIdentityVerification} onCheckedChange={setKybIdentityVerification} />
+                <div>
+                  <Label>Identity Verification (DigiLocker)</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Require Aadhaar-linked identity verification via DigiLocker.
+                  </p>
+                </div>
+                <Switch
+                  checked={kybIdentityVerification}
+                  onCheckedChange={setKybIdentityVerification}
+                />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Document Upload Required</Label><p className="text-xs text-muted-foreground">Require supporting document uploads (GST certificate, PAN card, etc.).</p></div>
+                <div>
+                  <Label>Document Upload Required</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Require supporting document uploads (GST certificate, PAN card, etc.).
+                  </p>
+                </div>
                 <Switch checked={kybDocumentUpload} onCheckedChange={setKybDocumentUpload} />
               </div>
             </div>
             <div className="space-y-3 border-t pt-4">
               <div className="space-y-1.5">
                 <Label>Name-Match Threshold (%)</Label>
-                <Input type="number" min={0} max={100} value={kybNameMatchThreshold} onChange={(e) => setKybNameMatchThreshold(e.target.value)} />
-                <p className="text-xs text-muted-foreground">Minimum similarity score (0–100) for cross-document name matching (PAN vs GST vs bank). Lower values are more lenient.</p>
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={kybNameMatchThreshold}
+                  onChange={(e) => setKybNameMatchThreshold(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Minimum similarity score (0–100) for cross-document name matching (PAN vs GST vs
+                  bank). Lower values are more lenient.
+                </p>
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Auto-Approve on All Gates Passed</Label><p className="text-xs text-muted-foreground">Automatically approve vendor accounts when all enabled verification gates pass. Disable to always require manual admin review.</p></div>
+                <div>
+                  <Label>Auto-Approve on All Gates Passed</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Automatically approve vendor accounts when all enabled verification gates pass.
+                    Disable to always require manual admin review.
+                  </p>
+                </div>
                 <Switch checked={kybAutoApprove} onCheckedChange={setKybAutoApprove} />
               </div>
             </div>
             <div className="flex justify-end border-t pt-4">
-              <Button onClick={handleSave} disabled={saving || loading} className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
+              <Button
+                onClick={handleSave}
+                disabled={saving || loading}
+                className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
+              >
                 {saved ? <CheckCircle2 className="h-4 w-4" /> : <Save className="h-4 w-4" />}
                 {saved ? "Saved" : "Save KYB Settings"}
               </Button>

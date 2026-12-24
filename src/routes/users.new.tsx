@@ -37,7 +37,8 @@ type FormState = Record<string, string | boolean>;
 const isIndianMobile = (value: string) => /^(?:\+91[\s-]?)?[6-9]\d{9}$/.test(value.trim());
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 const isIndianPincode = (value: string) => /^[1-9]\d{5}$/.test(value.trim());
-const isGstin = (value: string) => /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(value.trim().toUpperCase());
+const isGstin = (value: string) =>
+  /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(value.trim().toUpperCase());
 const isPan = (value: string) => /^[A-Z]{5}\d{4}[A-Z]$/.test(value.trim().toUpperCase());
 const isIfsc = (value: string) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(value.trim().toUpperCase());
 const isStrongPassword = (value: string) =>
@@ -109,7 +110,10 @@ function NewAdminAccount() {
       if (String(form.pincode).trim() && !isIndianPincode(String(form.pincode))) {
         return toast.error("PIN code must be a valid 6-digit Indian PIN.");
       }
-      if (String(form.accountNumber).trim() && !/^\d{6,30}$/.test(String(form.accountNumber).trim())) {
+      if (
+        String(form.accountNumber).trim() &&
+        !/^\d{6,30}$/.test(String(form.accountNumber).trim())
+      ) {
         return toast.error("Enter a valid bank account number.");
       }
       if (String(form.ifscCode).trim() && !isIfsc(String(form.ifscCode))) {

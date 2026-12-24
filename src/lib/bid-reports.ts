@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { Auction } from "./auctions-store";
@@ -8,7 +9,15 @@ const n = (v: number) => Math.round(v).toLocaleString("en-IN");
 const dt = (s?: string) =>
   s
     ? new Date(s)
-        .toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
+        .toLocaleString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        })
         .replace(",", "")
     : "—";
 const dOnly = (s: string) => new Date(s).toLocaleDateString("en-GB");
@@ -37,8 +46,18 @@ function header(doc: jsPDF, auction: Auction, title: string) {
     },
     body: [
       ["Company Name :", auction.company, "Auction ID :", auction.id],
-      ["Auction Ref. No. :", auction.title, "Department :", `${auction.plant} — ${auction.warehouse}`],
-      ["Start Date and Time :", dt(auction.scheduleStart), "End Date And Time :", dt(auction.scheduleEnd)],
+      [
+        "Auction Ref. No. :",
+        auction.title,
+        "Department :",
+        `${auction.plant} — ${auction.warehouse}`,
+      ],
+      [
+        "Start Date and Time :",
+        dt(auction.scheduleStart),
+        "End Date And Time :",
+        dt(auction.scheduleEnd),
+      ],
     ],
   });
 }
@@ -46,24 +65,43 @@ function header(doc: jsPDF, auction: Auction, title: string) {
 function footer(doc: jsPDF) {
   doc.setFontSize(7.5);
   doc.setTextColor(120, 120, 120);
-  doc.text("Developed and designed by Devzign Technology · devzign.com", 32, doc.internal.pageSize.getHeight() - 18);
+  doc.text(
+    "Developed and designed by Devzign Technology · devzign.com",
+    32,
+    doc.internal.pageSize.getHeight() - 18,
+  );
 }
 
 const tableOpts = {
   theme: "grid" as const,
-  styles: { fontSize: 7.5, cellPadding: 4, lineColor: [222, 218, 208] as [number, number, number], overflow: "linebreak" as const },
-  headStyles: { fillColor: NAVY, textColor: [255, 255, 255] as [number, number, number], fontSize: 7.5, fontStyle: "bold" as const, halign: "center" as const, valign: "middle" as const },
+  styles: {
+    fontSize: 7.5,
+    cellPadding: 4,
+    lineColor: [222, 218, 208] as [number, number, number],
+    overflow: "linebreak" as const,
+  },
+  headStyles: {
+    fillColor: NAVY,
+    textColor: [255, 255, 255] as [number, number, number],
+    fontSize: 7.5,
+    fontStyle: "bold" as const,
+    halign: "center" as const,
+    valign: "middle" as const,
+  },
   bodyStyles: { textColor: [30, 30, 30] as [number, number, number] },
   alternateRowStyles: { fillColor: [250, 249, 245] as [number, number, number] },
 };
 
-const nextY = (doc: jsPDF) => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 16;
+const nextY = (doc: jsPDF) =>
+  (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 16;
 
 export function generateAllBidReport(auction: Auction) {
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   header(doc, auction, "All Bid Report");
 
-  const bids = [...auction.bids].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+  const bids = [...auction.bids].sort(
+    (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
+  );
   const body = bids.map((b, i) => [
     String(i + 1),
     b.vendorName ?? "—",
@@ -79,7 +117,19 @@ export function generateAllBidReport(auction: Auction) {
   autoTable(doc, {
     ...tableOpts,
     startY: nextY(doc),
-    head: [["Sr.No.", "Company Name", "Alias Name / Unique I'd", "Mobile No.", "Email ID", "Bid Date", "Bid Time", "Bid Price", "IP / Location"]],
+    head: [
+      [
+        "Sr.No.",
+        "Company Name",
+        "Alias Name / Unique I'd",
+        "Mobile No.",
+        "Email ID",
+        "Bid Date",
+        "Bid Time",
+        "Bid Price",
+        "IP / Location",
+      ],
+    ],
     body: body.length ? body : [["—", "No bids recorded", "—", "—", "—", "—", "—", "—", "—"]],
     columnStyles: { 0: { halign: "center", cellWidth: 38 }, 7: { halign: "right" } },
   });
@@ -92,8 +142,10 @@ export function generateAllBidderReport(auction: Auction) {
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   header(doc, auction, "All Bidder Report");
 
-  const seen = new Map<string, any>();
-  auction.bids.forEach((b: any) => { if (!seen.has(b.vendorId)) seen.set(b.vendorId, b); });
+  const seen = new Map<string, ApiRecord>();
+  auction.bids.forEach((b: ApiRecord) => {
+    if (!seen.has(b.vendorId)) seen.set(b.vendorId, b);
+  });
 
   const body = [...seen.entries()].map(([, bid], i) => [
     String(i + 1),
@@ -111,8 +163,23 @@ export function generateAllBidderReport(auction: Auction) {
   autoTable(doc, {
     ...tableOpts,
     startY: nextY(doc),
-    head: [["Sr.No.", "Company Name", "Alias Name / Unique I'd", "Mobile No.", "Email ID", "GST No.", "GST Address", "State", "City", "Pin Code"]],
-    body: body.length ? body : [["—", "No bidders registered", "—", "—", "—", "—", "—", "—", "—", "—"]],
+    head: [
+      [
+        "Sr.No.",
+        "Company Name",
+        "Alias Name / Unique I'd",
+        "Mobile No.",
+        "Email ID",
+        "GST No.",
+        "GST Address",
+        "State",
+        "City",
+        "Pin Code",
+      ],
+    ],
+    body: body.length
+      ? body
+      : [["—", "No bidders registered", "—", "—", "—", "—", "—", "—", "—", "—"]],
     columnStyles: { 0: { halign: "center", cellWidth: 38 } },
   });
 

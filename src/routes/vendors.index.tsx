@@ -1,3 +1,4 @@
+import type { ApiRecord } from "@/lib/api-record";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
@@ -130,7 +131,9 @@ function VendorsList() {
 
       {error && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
-          <span>Unable to load vendor records: {error.message || "The API returned an error."}</span>
+          <span>
+            Unable to load vendor records: {error.message || "The API returned an error."}
+          </span>
           <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
             Retry
           </Button>
@@ -191,7 +194,10 @@ function VendorsList() {
           </div>
 
           <div className="md:col-span-3">
-            <Select value={material} onValueChange={(v) => setMaterial(v as any)}>
+            <Select
+              value={material}
+              onValueChange={(v) => setMaterial(v as "all" | MaterialCategory)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Material Category" />
               </SelectTrigger>
@@ -323,9 +329,15 @@ function RegistrationPaymentSummary({ payment }: { payment: Vendor["registration
 
   return (
     <div className="space-y-1">
-      <div className={`flex items-center gap-1.5 font-bold ${paid ? "text-emerald-600" : pending ? "text-amber-600" : "text-muted-foreground"}`}>
+      <div
+        className={`flex items-center gap-1.5 font-bold ${paid ? "text-emerald-600" : pending ? "text-amber-600" : "text-muted-foreground"}`}
+      >
         <CreditCard className="h-3.5 w-3.5" />
-        {paid ? `₹${Number(amount ?? 0).toLocaleString("en-IN")} paid` : pending ? "Payment pending" : "Not paid"}
+        {paid
+          ? `₹${Number(amount ?? 0).toLocaleString("en-IN")} paid`
+          : pending
+            ? "Payment pending"
+            : "Not paid"}
       </div>
       {payment.method && <div className="text-muted-foreground">Method: {payment.method}</div>}
       {payment.offerCode && <div className="text-violet-600">Offer: {payment.offerCode}</div>}

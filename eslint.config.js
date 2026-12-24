@@ -36,5 +36,33 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  // Shared helpers exported alongside the generated UI components are stable during refresh.
+  {
+    files: [
+      "src/components/ui/**/*.{ts,tsx}",
+      "src/lib/browser-security.tsx",
+      "src/components/admin/sidebar.tsx",
+    ],
+    rules: {
+      "react-refresh/only-export-components": [
+        "warn",
+        {
+          allowConstantExport: true,
+          allowExportNames: [
+            "NAV_GROUPS",
+            "NAV",
+            "badgeVariants",
+            "buttonVariants",
+            "toggleVariants",
+            "navigationMenuTriggerStyle",
+            "useFormField",
+            "useSidebar",
+            "assessBrowser",
+            "initBrowserSecurity",
+          ],
+        },
+      ],
+    },
+  },
   eslintPluginPrettier,
 );

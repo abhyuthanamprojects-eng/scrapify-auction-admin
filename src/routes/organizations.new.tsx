@@ -35,7 +35,10 @@ export const Route = createFileRoute("/organizations/new")({
   head: () => ({
     meta: [
       { title: "New Organization — Scrapify Admin" },
-      { name: "description", content: "Create a new seller organization and submit for Super Admin approval." },
+      {
+        name: "description",
+        content: "Create a new seller organization and submit for Super Admin approval.",
+      },
     ],
   }),
   component: NewOrganization,
@@ -74,7 +77,9 @@ function NewOrganization() {
     setUnits((prev) => {
       if (prev.length === count) return prev;
       if (prev.length < count) {
-        const extra = Array.from({ length: count - prev.length }, (_, i) => emptyUnit(prev.length + i + 1));
+        const extra = Array.from({ length: count - prev.length }, (_, i) =>
+          emptyUnit(prev.length + i + 1),
+        );
         return [...prev, ...extra];
       }
       return prev.slice(0, count);
@@ -114,12 +119,21 @@ function NewOrganization() {
         company_name: companyName.trim(),
         address: location.trim(),
         total_units: totalUnits,
-        units: units.map((unit) => ({ name: unit.name.trim(), gst_number: unit.gst.trim(), location: unit.location.trim(), bank: unit.bank })),
+        units: units.map((unit) => ({
+          name: unit.name.trim(),
+          gst_number: unit.gst.trim(),
+          location: unit.location.trim(),
+          bank: unit.bank,
+        })),
         bank,
         documents: documents.map(({ id, ...document }) => document),
         status: status === "Draft" ? "draft" : "pending_approval",
       });
-      toast.success(status === "Draft" ? "Organization draft saved" : "Organization sent for Super Admin approval");
+      toast.success(
+        status === "Draft"
+          ? "Organization draft saved"
+          : "Organization sent for Super Admin approval",
+      );
       navigate({ to: "/organizations" });
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Organization could not be saved.");
@@ -136,7 +150,11 @@ function NewOrganization() {
             <Button variant="outline" onClick={() => save("Draft")} className="gap-2">
               <Save className="h-4 w-4" /> Save draft
             </Button>
-            <Button onClick={() => save("Pending Super Admin Approval")} disabled={!complete} className="gap-2">
+            <Button
+              onClick={() => save("Pending Super Admin Approval")}
+              disabled={!complete}
+              className="gap-2"
+            >
               <Send className="h-4 w-4" /> Send for Approval
             </Button>
           </div>
@@ -152,7 +170,11 @@ function NewOrganization() {
       >
         <div className="grid gap-5 md:grid-cols-2">
           <Field label="Company Name" required>
-            <Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="e.g. Your company name" />
+            <Input
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              placeholder="e.g. Your company name"
+            />
           </Field>
           <Field label="Total Units" required hint="Number of branches or operating units.">
             <Input
@@ -165,7 +187,12 @@ function NewOrganization() {
           </Field>
           <div className="md:col-span-2">
             <Field label="Location / Address" required>
-              <Textarea value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Full registered address" rows={2} />
+              <Textarea
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Full registered address"
+                rows={2}
+              />
             </Field>
           </div>
         </div>
@@ -188,14 +215,19 @@ function NewOrganization() {
             const done = isUnitComplete(u);
             const isOpen = open[u.id] ?? false;
             return (
-              <div key={u.id} className="rounded-xl border border-border bg-background overflow-hidden">
+              <div
+                key={u.id}
+                className="rounded-xl border border-border bg-background overflow-hidden"
+              >
                 <button
                   type="button"
                   onClick={() => setOpen((o) => ({ ...o, [u.id]: !isOpen }))}
                   className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/40 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`h-8 w-8 rounded-lg flex items-center justify-center text-xs font-semibold ring-1 ${done ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-muted text-muted-foreground ring-border"}`}>
+                    <div
+                      className={`h-8 w-8 rounded-lg flex items-center justify-center text-xs font-semibold ring-1 ${done ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-muted text-muted-foreground ring-border"}`}
+                    >
                       {idx + 1}
                     </div>
                     <div className="text-left">
@@ -204,27 +236,47 @@ function NewOrganization() {
                       </div>
                       <div className="text-xs text-muted-foreground flex items-center gap-1.5">
                         {done ? (
-                          <><CheckCircle2 className="h-3 w-3 text-emerald-600" /> Complete</>
+                          <>
+                            <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Complete
+                          </>
                         ) : (
-                          <><CircleDashed className="h-3 w-3" /> Awaiting details</>
+                          <>
+                            <CircleDashed className="h-3 w-3" /> Awaiting details
+                          </>
                         )}
                       </div>
                     </div>
                   </div>
-                  {isOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                  {isOpen ? (
+                    <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  )}
                 </button>
                 {isOpen && (
                   <div className="px-4 pb-5 pt-2 border-t border-border/60">
                     <div className="grid gap-5 md:grid-cols-2">
                       <Field label="Unit Name" required>
-                        <Input value={u.name} onChange={(e) => updateUnit(idx, { name: e.target.value })} placeholder="e.g. Pune HQ" />
+                        <Input
+                          value={u.name}
+                          onChange={(e) => updateUnit(idx, { name: e.target.value })}
+                          placeholder="e.g. Pune HQ"
+                        />
                       </Field>
                       <Field label="Unit GST Number" required>
-                        <Input value={u.gst} onChange={(e) => updateUnit(idx, { gst: e.target.value.toUpperCase() })} placeholder="15-char GSTIN" />
+                        <Input
+                          value={u.gst}
+                          onChange={(e) => updateUnit(idx, { gst: e.target.value.toUpperCase() })}
+                          placeholder="15-char GSTIN"
+                        />
                       </Field>
                       <div className="md:col-span-2">
                         <Field label="Unit Location" required>
-                          <Input value={u.location} onChange={(e) => updateUnit(idx, { location: e.target.value })} placeholder="City, State" />
+                          <Input
+                            value={u.location}
+                            onChange={(e) => updateUnit(idx, { location: e.target.value })}
+                            placeholder="City, State"
+                          />
                         </Field>
                       </div>
                     </div>
@@ -237,13 +289,30 @@ function NewOrganization() {
                       </div>
                       <div className="grid gap-5 md:grid-cols-3 rounded-lg bg-muted/30 p-4">
                         <Field label="Bank Name" required>
-                          <Input value={u.bank.bankName} onChange={(e) => updateUnit(idx, { bank: { bankName: e.target.value } })} placeholder="e.g. HDFC Bank" />
+                          <Input
+                            value={u.bank.bankName}
+                            onChange={(e) =>
+                              updateUnit(idx, { bank: { bankName: e.target.value } })
+                            }
+                            placeholder="e.g. HDFC Bank"
+                          />
                         </Field>
                         <Field label="Account Number" required>
-                          <Input value={u.bank.accountNumber} onChange={(e) => updateUnit(idx, { bank: { accountNumber: e.target.value } })} />
+                          <Input
+                            value={u.bank.accountNumber}
+                            onChange={(e) =>
+                              updateUnit(idx, { bank: { accountNumber: e.target.value } })
+                            }
+                          />
                         </Field>
                         <Field label="IFSC" required>
-                          <Input value={u.bank.ifsc} onChange={(e) => updateUnit(idx, { bank: { ifsc: e.target.value.toUpperCase() } })} placeholder="e.g. HDFC0001234" />
+                          <Input
+                            value={u.bank.ifsc}
+                            onChange={(e) =>
+                              updateUnit(idx, { bank: { ifsc: e.target.value.toUpperCase() } })
+                            }
+                            placeholder="e.g. HDFC0001234"
+                          />
                         </Field>
                       </div>
                     </div>
@@ -368,7 +437,11 @@ function NewOrganization() {
           <Button variant="outline" onClick={() => save("Draft")} className="gap-2">
             <Save className="h-4 w-4" /> Save draft
           </Button>
-          <Button onClick={() => save("Pending Super Admin Approval")} disabled={!complete} className="gap-2">
+          <Button
+            onClick={() => save("Pending Super Admin Approval")}
+            disabled={!complete}
+            className="gap-2"
+          >
             <Send className="h-4 w-4" /> Send for Approval
           </Button>
         </div>

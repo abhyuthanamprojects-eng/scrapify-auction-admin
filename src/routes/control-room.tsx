@@ -17,5 +17,9 @@ function ControlRoomRedirect() {
     navigate({ to: "/auctions/live", replace: true });
   }, [navigate]);
 
-  return <div className="card-premium p-12 text-center text-muted-foreground">Opening authoritative Live Control…</div>;
+  return (
+    <div className="card-premium p-12 text-center text-muted-foreground">
+      Opening authoritative Live Control…
+    </div>
+  );
 }

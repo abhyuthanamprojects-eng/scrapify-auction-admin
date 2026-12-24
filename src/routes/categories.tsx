@@ -1,13 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  ChevronDown,
-  ChevronRight,
-  Edit2,
-  FolderTree,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, Edit2, FolderTree, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -132,7 +125,7 @@ function CategoriesPage() {
     }
     setSaving(true);
     try {
-      const payload: Record<string, any> = {
+      const payload: Record<string, unknown> = {
         name: form.name.trim(),
         direction: form.direction,
         template_required: form.template_required,
@@ -254,7 +247,10 @@ function CategoriesPage() {
             </div>
             <div className="space-y-2">
               <Label>Parent category</Label>
-              <Select value={form.parent_id || "none"} onValueChange={(v) => set("parent_id", v === "none" ? "" : v)}>
+              <Select
+                value={form.parent_id || "none"}
+                onValueChange={(v) => set("parent_id", v === "none" ? "" : v)}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="None (root category)" />
                 </SelectTrigger>
@@ -321,13 +317,16 @@ function CategoriesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete "{deleteTarget?.name}"?</AlertDialogTitle>
             <AlertDialogDescription>
-              This cannot be undone. The API will reject deletion if the category has linked auctions
-              or templates.
+              This cannot be undone. The API will reject deletion if the category has linked
+              auctions or templates.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -384,14 +383,26 @@ function CategoryRow({
 
       <div className="flex items-center gap-1 shrink-0">
         {onAddChild && (
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onAddChild} title="Add subcategory">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={onAddChild}
+            title="Add subcategory"
+          >
             <Plus className="h-3.5 w-3.5" />
           </Button>
         )}
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit} title="Edit">
           <Edit2 className="h-3.5 w-3.5" />
         </Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={onDelete} title="Delete">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 text-destructive"
+          onClick={onDelete}
+          title="Delete"
+        >
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
       </div>

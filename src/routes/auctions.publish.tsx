@@ -2,7 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Send, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { auctionStatusTone, formatInr, useAuctionsState } from "@/lib/auctions-store";
@@ -43,11 +49,20 @@ function PublishScreen() {
 
   return (
     <>
-      {error && <div className="card-premium mb-4 flex items-center justify-between gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-800"><span>Unable to load publish queue: {error}</span><Button variant="outline" size="sm" onClick={() => void refetch()}>Retry</Button></div>}
+      {error && (
+        <div className="card-premium mb-4 flex items-center justify-between gap-3 border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <span>Unable to load publish queue: {error}</span>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
       {loading && <div className="mb-4 text-sm text-muted-foreground">Loading publish queue…</div>}
       <div className="card-premium overflow-hidden">
         <div className="px-5 py-3 border-b border-border/60 bg-muted/20">
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">Approved & Awaiting Publish</div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            Approved & Awaiting Publish
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -64,16 +79,25 @@ function PublishScreen() {
             </thead>
             <tbody>
               {rows.length === 0 && (
-                <tr><td colSpan={7} className="px-5 py-16 text-center text-muted-foreground">No auctions awaiting publish.</td></tr>
+                <tr>
+                  <td colSpan={7} className="px-5 py-16 text-center text-muted-foreground">
+                    No auctions awaiting publish.
+                  </td>
+                </tr>
               )}
               {rows.map((a) => {
                 const t = auctionStatusTone(a.status);
                 return (
-                  <tr key={a.id} className="border-t border-border/60 hover:bg-muted/30 transition-colors">
+                  <tr
+                    key={a.id}
+                    className="border-t border-border/60 hover:bg-muted/30 transition-colors"
+                  >
                     <td className="px-5 py-4 font-mono text-xs font-semibold">{a.id}</td>
                     <td className="px-5 py-4">
                       <div className="font-medium">{a.title}</div>
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 mt-1 ${t.bg} ${t.text} ${t.ring}`}>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 mt-1 ${t.bg} ${t.text} ${t.ring}`}
+                      >
                         <span className={`h-1 w-1 rounded-full ${t.dot}`} /> {a.status}
                       </span>
                     </td>
@@ -96,17 +120,30 @@ function PublishScreen() {
         </div>
       </div>
 
-      <Dialog open={openId !== null} onOpenChange={(o) => { if (!o) { setOpenId(null); setChannels([...CHANNELS]); } }}>
+      <Dialog
+        open={openId !== null}
+        onOpenChange={(o) => {
+          if (!o) {
+            setOpenId(null);
+            setChannels([...CHANNELS]);
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Radio className="h-4 w-4 text-accent" /> Publish {target?.id}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Radio className="h-4 w-4 text-accent" /> Publish {target?.id}
+            </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Publishing will open this auction on the vendor portal and dispatch notifications on the selected channels.
+              Publishing will open this auction on the vendor portal and dispatch notifications on
+              the selected channels.
             </p>
             <div className="rounded-lg ring-1 ring-border p-4 bg-muted/20 space-y-3">
-              <div className="text-xs uppercase tracking-wider text-muted-foreground">Notification channels</div>
+              <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                Notification channels
+              </div>
               {CHANNELS.map((c) => (
                 <label key={c} className="flex items-center gap-3 text-sm cursor-pointer">
                   <Checkbox checked={channels.includes(c)} onCheckedChange={() => toggle(c)} />
@@ -121,8 +158,18 @@ function PublishScreen() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => { setOpenId(null); setChannels([...CHANNELS]); }}>Cancel</Button>
-            <Button onClick={publish} className="gap-1.5"><Send className="h-4 w-4" /> Publish & Notify</Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setOpenId(null);
+                setChannels([...CHANNELS]);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={publish} className="gap-1.5">
+              <Send className="h-4 w-4" /> Publish & Notify
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -31,10 +31,14 @@ function SecuritySettingsPage() {
       .then((response) => {
         const config = response?.data ?? response;
         if (config?.mfa_enabled !== undefined) setMfaEnabled(Boolean(config.mfa_enabled));
-        if (config?.mfa_required_for_admin !== undefined) setMfaRequiredForAdmin(Boolean(config.mfa_required_for_admin));
-        if (config?.session_timeout_minutes !== undefined) setSessionTimeoutMinutes(String(config.session_timeout_minutes));
-        if (config?.max_login_attempts !== undefined) setMaxLoginAttempts(String(config.max_login_attempts));
-        if (config?.lockout_duration_minutes !== undefined) setLockoutDurationMinutes(String(config.lockout_duration_minutes));
+        if (config?.mfa_required_for_admin !== undefined)
+          setMfaRequiredForAdmin(Boolean(config.mfa_required_for_admin));
+        if (config?.session_timeout_minutes !== undefined)
+          setSessionTimeoutMinutes(String(config.session_timeout_minutes));
+        if (config?.max_login_attempts !== undefined)
+          setMaxLoginAttempts(String(config.max_login_attempts));
+        if (config?.lockout_duration_minutes !== undefined)
+          setLockoutDurationMinutes(String(config.lockout_duration_minutes));
       })
       .catch(() => toast.error("Could not load security settings."))
       .finally(() => setLoading(false));
@@ -67,7 +71,9 @@ function SecuritySettingsPage() {
           <Lock className="h-5 w-5 text-red-600" />
           <CardTitle className="text-base">Security & Authentication</CardTitle>
         </div>
-        <CardDescription>Multi-factor authentication, session policies, and login lockout rules.</CardDescription>
+        <CardDescription>
+          Multi-factor authentication, session policies, and login lockout rules.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         {loading ? (
@@ -77,11 +83,21 @@ function SecuritySettingsPage() {
             <div className="space-y-3">
               <h3 className="text-sm font-semibold">Multi-Factor Authentication</h3>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Enable MFA Platform-Wide</Label><p className="text-xs text-muted-foreground">Allow users to set up TOTP-based two-factor authentication.</p></div>
+                <div>
+                  <Label>Enable MFA Platform-Wide</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Allow users to set up TOTP-based two-factor authentication.
+                  </p>
+                </div>
                 <Switch checked={mfaEnabled} onCheckedChange={setMfaEnabled} />
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
-                <div><Label>Require MFA for Admin Accounts</Label><p className="text-xs text-muted-foreground">Force all admin users to enable MFA before accessing the admin panel.</p></div>
+                <div>
+                  <Label>Require MFA for Admin Accounts</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Force all admin users to enable MFA before accessing the admin panel.
+                  </p>
+                </div>
                 <Switch checked={mfaRequiredForAdmin} onCheckedChange={setMfaRequiredForAdmin} />
               </div>
             </div>
@@ -90,23 +106,48 @@ function SecuritySettingsPage() {
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label>Session Timeout (minutes)</Label>
-                  <Input type="number" min={5} value={sessionTimeoutMinutes} onChange={(e) => setSessionTimeoutMinutes(e.target.value)} />
-                  <p className="text-xs text-muted-foreground">Inactive sessions expire after this period.</p>
+                  <Input
+                    type="number"
+                    min={5}
+                    value={sessionTimeoutMinutes}
+                    onChange={(e) => setSessionTimeoutMinutes(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Inactive sessions expire after this period.
+                  </p>
                 </div>
                 <div className="space-y-1.5">
                   <Label>Max Login Attempts</Label>
-                  <Input type="number" min={1} value={maxLoginAttempts} onChange={(e) => setMaxLoginAttempts(e.target.value)} />
-                  <p className="text-xs text-muted-foreground">Failed attempts before account lockout.</p>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={maxLoginAttempts}
+                    onChange={(e) => setMaxLoginAttempts(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Failed attempts before account lockout.
+                  </p>
                 </div>
                 <div className="space-y-1.5">
                   <Label>Lockout Duration (minutes)</Label>
-                  <Input type="number" min={1} value={lockoutDurationMinutes} onChange={(e) => setLockoutDurationMinutes(e.target.value)} />
-                  <p className="text-xs text-muted-foreground">How long an account stays locked after exceeding max attempts.</p>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={lockoutDurationMinutes}
+                    onChange={(e) => setLockoutDurationMinutes(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    How long an account stays locked after exceeding max attempts.
+                  </p>
                 </div>
               </div>
             </div>
             <div className="flex justify-end border-t pt-4">
-              <Button onClick={handleSave} disabled={saving || loading} className="gap-2 bg-red-600 text-white hover:bg-red-700">
+              <Button
+                onClick={handleSave}
+                disabled={saving || loading}
+                className="gap-2 bg-red-600 text-white hover:bg-red-700"
+              >
                 {saved ? <CheckCircle2 className="h-4 w-4" /> : <Save className="h-4 w-4" />}
                 {saved ? "Saved" : "Save Security Settings"}
               </Button>

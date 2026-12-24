@@ -13,11 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Mail,
-  Phone,
-  CheckCircle2,
-} from "lucide-react";
+import { Mail, Phone, CheckCircle2 } from "lucide-react";
 import { type StaffUser } from "@/hooks/use-auth";
 
 interface AdminProfileDialogProps {

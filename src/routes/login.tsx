@@ -3,15 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Mail,
-  KeyRound,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
+import { Mail, KeyRound, ArrowRight, Eye, EyeOff, AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/login")({
@@ -48,8 +40,10 @@ function AdminLoginPage() {
       if (typeof window !== "undefined") {
         window.location.href = "/";
       }
-    } catch (err: any) {
-      const message = err?.message || "Login failed. Please check your credentials and try again.";
+    } catch (err: unknown) {
+      const message =
+        (err instanceof Error ? err.message : undefined) ||
+        "Login failed. Please check your credentials and try again.";
       setError(message);
     } finally {
       setLoading(false);
@@ -69,21 +63,16 @@ function AdminLoginPage() {
 
         <div className="relative z-10 px-12 xl:px-16 max-w-lg text-center">
           <div className="mx-auto mb-8 h-20 w-20 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-2xl">
-            <img
-              src="/logo.svg"
-              alt="Scrapify"
-              className="h-14 w-14 object-contain"
-            />
+            <img src="/logo.svg" alt="Scrapify" className="h-14 w-14 object-contain" />
           </div>
 
           <h1 className="text-3xl xl:text-4xl font-bold text-white tracking-tight leading-tight">
             Scrapify Auctions
           </h1>
-          <p className="mt-2 text-lg text-amber-400 font-semibold">
-            Operations Console
-          </p>
+          <p className="mt-2 text-lg text-amber-400 font-semibold">Operations Console</p>
           <p className="mt-4 text-sm text-slate-400 leading-relaxed">
-            Manage auctions, vendors, compliance, and settlements — all from one unified admin dashboard.
+            Manage auctions, vendors, compliance, and settlements — all from one unified admin
+            dashboard.
           </p>
 
           {/* Feature highlights */}
@@ -114,11 +103,7 @@ function AdminLoginPage() {
           {/* Mobile logo */}
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <div className="h-10 w-10 rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center">
-              <img
-                src="/logo.svg"
-                alt="Scrapify"
-                className="h-8 w-8 object-contain"
-              />
+              <img src="/logo.svg" alt="Scrapify" className="h-8 w-8 object-contain" />
             </div>
             <div>
               <p className="text-base font-bold text-slate-900">Scrapify Auctions</p>
@@ -127,9 +112,7 @@ function AdminLoginPage() {
           </div>
 
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Welcome back
-            </h2>
+            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Welcome back</h2>
             <p className="mt-1.5 text-sm text-slate-500">
               Sign in to your admin account to continue.
             </p>
@@ -155,7 +138,10 @@ function AdminLoginPage() {
                   required
                   autoComplete="email"
                   value={identifier}
-                  onChange={(e) => { setIdentifier(e.target.value); setError(null); }}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    setError(null);
+                  }}
                   placeholder="you@scrapifyauctions.com"
                   className="pl-10 h-11 text-sm bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-amber-500/20 rounded-lg"
                 />
@@ -174,7 +160,10 @@ function AdminLoginPage() {
                   required
                   autoComplete="current-password"
                   value={password}
-                  onChange={(e) => { setPassword(e.target.value); setError(null); }}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError(null);
+                  }}
                   placeholder="Enter your password"
                   className="pl-10 pr-10 h-11 text-sm bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-amber-500/20 rounded-lg"
                 />
