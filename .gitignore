@@ -29,10 +29,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-branch_structure.json
-config.bat
 init
 init.js
 api.js
 /temp_*_push.bat
 public/fonts/fa-solid-*.ttf
+.env
+.env.local
