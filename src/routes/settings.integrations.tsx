@@ -40,9 +40,11 @@ function IntegrationsSettingsPage() {
 
   const secretInput = (key: string, label: string, description?: string) => (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
+      <Label htmlFor={key}>{label}</Label>
       <Input
+        id={key}
         type="password"
+        autoComplete="new-password"
         placeholder={integrationSettings?.[key] || "Not configured"}
         value={integrationSecrets[key] ?? ""}
         onChange={(e) =>
@@ -114,6 +116,7 @@ function IntegrationsSettingsPage() {
     setIntegrationSaving(true);
     try {
       const secretKeys = new Set([
+        "gstinapi_key",
         "sandbox_verification_api_key",
         "sandbox_verification_api_secret",
         "digilocker_client_id",
@@ -230,17 +233,41 @@ function IntegrationsSettingsPage() {
               <div>
                 <h3 className="text-sm font-semibold">Verification Provider</h3>
                 <p className="text-xs text-muted-foreground">
-                  Sandbox is the active verification provider for GST, KYC, and bank verification.
-                  Credentials stay encrypted on Laravel.
+                  Manage GST, KYC, and bank verification credentials.
                 </p>
+              </div>
+              <div className="space-y-3 rounded-xl border border-border p-4">
+                <h4 className="text-sm font-semibold">GSTIN API</h4>
+                {secretInput(
+                  "gstinapi_key",
+                  "GSTIN API key",
+                  "Save the key to activate gstinapi.in for GST verification on the website and mobile app.",
+                )}
+                <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto]">
+                  <Input
+                    aria-label="GSTIN test value"
+                    placeholder="GSTIN for configuration test"
+                    value={verificationTestGstin}
+                    onChange={(e) => setVerificationTestGstin(e.target.value)}
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={() => testVerification("GSTIN")}
+                    disabled={
+                      verificationTesting !== null ||
+                      Boolean(integrationSecrets.gstinapi_key?.trim())
+                    }
+                  >
+                    {verificationTesting === "GSTIN" ? "Testing…" : "Test GST Configuration"}
+                  </Button>
+                </div>
               </div>
               <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div>
                     <h4 className="text-sm font-semibold text-sky-950">Sandbox.co.in</h4>
                     <p className="text-xs text-sky-900/70">
-                      Current default for GST, KYC, and bank verification. Credentials stay
-                      encrypted on Laravel.
+                      Sandbox credentials for KYC and bank verification.
                     </p>
                   </div>
                   <Switch
@@ -288,21 +315,6 @@ function IntegrationsSettingsPage() {
                       }
                     />
                   </div>
-                </div>
-                <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto]">
-                  <Input
-                    aria-label="Sandbox GSTIN test value"
-                    placeholder="GSTIN for configuration test"
-                    value={verificationTestGstin}
-                    onChange={(e) => setVerificationTestGstin(e.target.value)}
-                  />
-                  <Button
-                    variant="outline"
-                    onClick={() => testVerification("GSTIN")}
-                    disabled={verificationTesting !== null}
-                  >
-                    {verificationTesting === "GSTIN" ? "Testing…" : "Test GST Configuration"}
-                  </Button>
                 </div>
                 <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
                   <Input
